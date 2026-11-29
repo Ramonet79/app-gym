@@ -164,9 +164,9 @@ export function projectWeek({ sessions, profile, prefs, today, todayChoice }) {
   const p0 = planToday({ sessions: sim, profile, prefs, today });
   const hasToday = Object.values(sessions).some(s => s.status === 'done' && s.date === today && s.type !== 'core');
   if (!hasToday) {
-    const t = todayChoice || p0.rec;
+    const t0 = todayChoice || p0.rec, t = t0 === 'calistenia' ? 'fuerza' : t0; // la calistenia cuenta como día de fuerza
     out[today] = t;
-    if (t === 'fuerza' || t === 'spinning' || t === 'movilidad') add(today, t, t === 'fuerza' ? p0.tpl : null);
+    if (t === 'fuerza' || t === 'spinning' || t === 'movilidad') add(today, t, t === 'fuerza' ? (t0 === 'calistenia' ? 'K' : p0.tpl) : null);
   }
   const sunday = addDays(weekKey(today), 6);
   for (let d = addDays(today, 1); d <= sunday; d = addDays(d, 1)) {

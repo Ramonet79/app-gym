@@ -1,5 +1,6 @@
 // Programa: plantillas, calendario semanal, fases, construcción de sesión y progresión.
 import { EXERCISES, ALTERNATIVES, MAIN_LIFTS, SLOT_OF, optionsFor, zoneOf } from './exercises.js';
+import { available, floorOf, floorIdx } from './gym.js';
 
 export const MAX_MIN = 45;
 
@@ -38,6 +39,18 @@ export const TEMPLATES = {
       { g: 'core', items: ['bird_dog', 'curl_up', 'puente'] },
       { g: 'calma', items: ['caminar'] },
     ],
+  },
+  K: { // calistenia: tu peso con asistencia o con la altura de la barra del Smith
+    name: 'Calistenia', subtitle: 'Espalda, pecho, bíceps y core con tu peso',
+    blocks: [
+      { g: 'warm', items: ['eliptica', 'gato_camello'] },
+      { g: 'core', items: ['bird_dog'] },
+      { g: 'fuerza', items: ['dominada_supina_asistida', 'fondos_asistidos', 'remo_invertido', 'flexiones_inclinadas', 'curl_peso_corporal', 'isometrico_dominada'] },
+      { g: 'core', items: ['plancha_alta_toques', 'plancha_lateral', 'dead_bug', 'oso'] },
+      { g: 'calma', items: ['caminar'] },
+    ],
+    // con tiempo de sobra: más de lo mismo (nada de máquinas guiadas)
+    extras: ['dominada_asistida', 'flexiones_rodillas', 'plancha_frontal', 'angeles_suelo', 'heel_taps'],
   },
   L: { // rutina a medida: el usuario elige los ejercicios en la biblioteca
     name: 'Rutina a tu medida', subtitle: 'Ejercicios elegidos por ti',
@@ -90,9 +103,9 @@ const roundTo = (v, step) => Math.round(v / step) * step;
 // Principales cambian cada 2 bloques; accesorios, cada bloque. Una variante fijada por el usuario (swapTo) manda.
 export function variantFor(slot, block = 0, settings = {}, used = new Set()) {
   const pinned = settings[slot]?.swapTo;
-  if (pinned && EXERCISES[pinned] && !used.has(pinned)) return pinned;
-  const opts = optionsFor(slot).filter(id => !EXERCISES[id].swapOnly && !settings[id]?.disabled); // swapOnly: solo como recambio
-  if (!opts.length) return slot;
+  if (pinned && EXERCISES[pinned] && !used.has(pinned) && available(pinned)) return pinned;
+  const opts = optionsFor(slot).filter(id => !EXERCISES[id].swapOnly && !settings[id]?.disabled && available(id)); // swapOnly: solo como recambio
+  if (!opts.length) return optionsFor(slot).find(id => available(id) && !used.has(id)) || slot;
   const step = MAIN_LIFTS.has(slot) ? Math.floor(block / 2) : block;
   for (let i = 0; i < opts.length; i++) {
     const id = opts[(step + i) % opts.length];
@@ -118,6 +131,11 @@ export function buildSession(tplKey, { phase, settings, mode = 'normal', adj = n
         const alt = [...opts.slice(k), ...opts.slice(0, k)].find(o => !EXERCISES[o].swapOnly && !used.has(o) && !settings[o]?.disabled && mainZones.has(zoneOf(o)));
         if (alt) id = alt;
       }
+      if (!available(id)) { // esa máquina no está en tu gimnasio: busco el recambio más parecido
+        const opts = optionsFor(SLOT_OF[id] || id);
+        id = opts.find(o => o !== id && available(o) && !used.has(o) && !settings[o]?.disabled && zoneOf(o) === zoneOf(id)) || opts.find(o => available(o) && !used.has(o) && !settings[o]?.disabled);
+        if (!id) continue;
+      }
       if (MAIN_LIFTS.has(slot)) mainZones.add(zoneOf(id));
       const st = getSetting(settings, id);
       if (st.disabled) continue;
@@ -127,7 +145,7 @@ export function buildSession(tplKey, { phase, settings, mode = 'normal', adj = n
       items.push(buildItem(id, { slot, g: b.g, phase, settings, mode, adj, first }));
     }
   }
-  const lim = (budgetMin - 1) * 60, ctx = { phase, settings, mode, adj };
+  const lim = (budgetMin - 1) * 60, ctx = { phase, settings, mode, adj, extras: tpl.extras };
   if (budgetMin > MAX_MIN) adaptToTime(items, lim, ctx); // con más tiempo se amplía; con 45' o menos solo se recorta
   else if (remainingEstimate(items) > lim) fitToTime(items, lim);
   const out = orderByZone(items.filter(it => !it.trimmed));
@@ -139,12 +157,13 @@ export function buildSession(tplKey, { phase, settings, mode = 'normal', adj = n
 // seguridad que el programa: con dolor ≥5 solo queda lo que no carga la columna; con 3-4, sesión suave.
 export const SAFE_ON_PAIN = new Set(['gato_camello', 'bird_dog', 'curl_up', 'dead_bug', 'puente', 'heel_taps', 'bracing', 'retraccion_cervical', 'angeles_suelo', 'estiramiento_flexor', 'estiramiento_pectoral', 'caminar', 'eliptica']);
 export function buildCustom(ids, { phase, settings, mode = 'normal', adj = null, budgetMin = MAX_MIN, warm = true }) {
-  let chosen = ids.filter(id => EXERCISES[id]);
+  let chosen = ids.filter(id => EXERCISES[id] && available(id));
   if (mode === 'proteccion') chosen = chosen.filter(id => SAFE_ON_PAIN.has(id));
   const list = [];
   const add = (id, g) => { if (!list.some(x => x.id === id)) list.push({ id, g }); };
   if (warm || mode === 'proteccion') {
-    add('eliptica', 'warm'); add('gato_camello', 'warm');
+    if (available('eliptica')) add('eliptica', 'warm');
+    add('gato_camello', 'warm');
     if (!chosen.some(id => ['bird_dog', 'dead_bug', 'curl_up'].includes(id))) add('bird_dog', 'core');
   }
   for (const id of chosen) { const g = EXERCISES[id].group; add(id, g === 'cardio' ? 'cardio' : g); }
@@ -177,19 +196,30 @@ export function orderByZone(items) {
   const coreRest = coreFloor.filter(it => it.id !== actId);
   const strength = items.filter(it => it.g === 'fuerza' || (it.g === 'core' && zoneOf(it.id) !== 'suelo'));
   const tail = items.filter(it => !warm.includes(it) && !coreFloor.includes(it) && !strength.includes(it));
-  const zones = [...new Set(strength.map(it => zoneOf(it.id)))].sort((a, b) => ZONE_PREF.indexOf(a) - ZONE_PREF.indexOf(b));
-  const groupOf = z => {
-    const g = strength.filter(it => zoneOf(it.id) === z);
+  // Lugar = planta (si la conoces) + zona. Se agrupa por lugar para no ir y volver.
+  const place = it => (floorOf(it.id) || '') + '|' + zoneOf(it.id);
+  const zIdx = k => ZONE_PREF.indexOf(k.split('|')[1]), fIdx = k => floorIdx(k.split('|')[0] || null);
+  const places = [...new Set(strength.map(place))].sort((a, b) => zIdx(a) - zIdx(b) || fIdx(a) - fIdx(b));
+  const groupOf = k => {
+    const g = strength.filter(it => place(it) === k);
     return [...g.filter(it => it.g === 'fuerza' && isMain(it)), ...g.filter(it => it.g === 'fuerza' && !isMain(it)), ...g.filter(it => it.g === 'core')];
   };
-  const perms = a => a.length <= 1 ? [a] : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map(r => [x, ...r]));
-  let best = zones, bestPen = Infinity;
-  for (const pz of perms(zones)) { // el primero (máquinas → libre) gana en empate
-    const seq = pz.flatMap(groupOf);
+  // Coste: cada cambio de planta pesa 3 (escaleras); cada principal detrás de un accesorio, 2.
+  const before = [...warm, ...activation].map(it => floorOf(it.id)).filter(Boolean).at(-1) || null;
+  const after = coreRest.map(it => floorOf(it.id)).find(Boolean) || null;
+  const cost = pz => {
     let pen = 0, seenAcc = false;
-    for (const it of seq) { if (!isMain(it)) seenAcc = true; else if (seenAcc) pen++; }
-    if (pen < bestPen) { bestPen = pen; best = pz; }
-  }
+    for (const it of pz.flatMap(groupOf)) { if (!isMain(it)) seenAcc = true; else if (seenAcc) pen++; }
+    let changes = 0, cur = before;
+    for (const f of [...pz.map(k => k.split('|')[0] || null), after]) { if (!f) continue; if (cur && f !== cur) changes++; cur = f; }
+    return changes * 3 + pen * 2;
+  };
+  let best = places;
+  if (places.length <= 7) {
+    const perms = a => a.length <= 1 ? [a] : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map(r => [x, ...r]));
+    let bestCost = Infinity;
+    for (const pz of perms(places)) { const c = cost(pz); if (c < bestCost) { bestCost = c; best = pz; } } // en empate gana el orden máquinas → libre
+  } else best = [...places].sort((a, b) => fIdx(a) - fIdx(b) || zIdx(a) - zIdx(b));
   // sin fuerza (movilidad, core exprés): el core va seguido tras la activación
   return [...warm, ...activation, ...best.flatMap(groupOf), ...coreRest, ...tail];
 }
@@ -318,7 +348,7 @@ export function fitToTime(items, limitSec, pace = 1) {
 // 2) accesorios que equilibran (hombro posterior, brazos, laterales, core), 3) cardio suave en zona 2 al final.
 const namesText = (ids, verb) => !ids.length ? '' : ids.length <= 2 ? `${verb} ${ids.map(id => EXERCISES[id].name.toLowerCase()).join(' y ')}` : `${verb} ${ids.length} ejercicios`;
 const EXTRA_POOL = ['face_pull', 'curl_maquina', 'triceps_polea', 'elev_laterales', 'pec_deck', 'pallof'];
-export function expandToTime(items, limitSec, { phase, settings, mode = 'normal', adj = null, onlyRestore = false }, pace = 1, maxAdds = Infinity) {
+export function expandToTime(items, limitSec, { phase, settings, mode = 'normal', adj = null, onlyRestore = false, extras = null }, pace = 1, maxAdds = Infinity) {
   const need = () => remainingEstimate(items) * pace;
   const log = { sets: 0, items: [], back: [] };
   let adds = 0;
@@ -345,7 +375,7 @@ export function expandToTime(items, limitSec, { phase, settings, mode = 'normal'
     // 2) accesorios
     const used = new Set(items.map(it => it.id));
     let added = 0;
-    for (const slot of EXTRA_POOL) {
+    for (const slot of extras || EXTRA_POOL) {
       if (added >= 3) break;
       const ex0 = EXERCISES[slot];
       if (items.some(it => (it.slot || it.id) === slot)) continue;
@@ -353,14 +383,14 @@ export function expandToTime(items, limitSec, { phase, settings, mode = 'normal'
       const rot = ALTERNATIVES[slot] ? variantFor(slot, phase.block || 0, settings, used) : slot;
       const sameZone = optionsFor(slot).filter(o => !EXERCISES[o].swapOnly && !used.has(o) && !settings[o]?.disabled && zonesHere.has(zoneOf(o)));
       const id = settings[slot]?.swapTo ? rot : zonesHere.has(zoneOf(rot)) ? rot : sameZone[0] || rot; // mejor en una zona donde ya estás
-      if (used.has(id) || settings[id]?.disabled) continue;
+      if (used.has(id) || settings[id]?.disabled || !available(id)) continue;
       const it = buildItem(id, { slot, g: ex0.group === 'core' ? 'core' : 'fuerza', phase, settings, mode, adj, nSets: Math.min(phase.sets, 3) });
       if (!fits(estimateItem(it) + 90)) continue;
       it.extra = true; items.splice(insertIndexFor(items, id), 0, it); used.add(id); added++; adds++; log.items.push(id);
     }
   }
   // 3) cardio suave al final (también en días suaves)
-  if (!onlyRestore && !items.some(it => it.id === 'cardio_z2' && it.status === 'todo')) {
+  if (!onlyRestore && available('cardio_z2') && !items.some(it => it.id === 'cardio_z2' && it.status === 'todo')) {
     const spare = (limitSec - need()) / pace / 60;
     if (spare >= 8 && adds < maxAdds) {
       const mins = Math.min(30, Math.floor(spare - 1.5));
@@ -401,6 +431,10 @@ export function progress(id, st, sets, feel, back, phase) {
     const allTop = work.every(x => (x.reps ?? 0) >= hi);
     const anyLow = work.some(x => (x.reps ?? 0) < lo);
     if (ex.bodyweight) {
+      if (allTop && feel !== 'duro' && ex.levels && (s.level || 0) < ex.levels.length - 1) {
+        s.level = (s.level || 0) + 1;
+        return { st: s, msg: `¡Subes de nivel! Próxima vez: ${ex.levels[s.level].name}`, dir: 'up' };
+      }
       if (allTop && feel !== 'duro') msg.push('Muy bien. Próxima vez, más lento y controlado.');
       return { st: s, msg: msg.join(' ') };
     }

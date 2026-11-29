@@ -1,5 +1,6 @@
 import { EXERCISES, GROUPS, ALTERNATIVES, SLOT_OF, optionsFor, ZONES, zoneOf, setZoneOverrides, TECHNOGYM, AREAS, areasOf } from './exercises.js';
 import * as LB from './library.js';
+import * as G from './gym.js';
 import { artSVG, animate, stopAnim } from './art.js';
 import * as P from './program.js';
 import * as C from './coach.js';
@@ -16,6 +17,7 @@ const savePick = () => LS.set('gymapp.pick', ui.pick);
 S.dayType = S.dayType || {};
 S.checkins = S.checkins || {};
 setZoneOverrides(S.prefs.zones);
+G.setGym(S.prefs.gym);
 
 // ───────── utilidades ─────────
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -48,6 +50,7 @@ const ICONS = {
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   shuffle: '<path d="M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3"/>',
+  pullup: '<path d="M3 4h18M8 4v5M16 4v5M8 9l4 3 4-3M12 12v4M9 21l3-5 3 5"/><circle cx="12" cy="8" r="0" />',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
 };
 
@@ -134,12 +137,14 @@ const plannedLabel = nx => nx.type === 'fuerza' ? P.TEMPLATES[nx.tpl].name : REC
 function render() {
   stopAnim();
   setZoneOverrides(S.prefs.zones); // por si llegan cambios desde la nube
+  G.setGym(S.prefs.gym);
   let html;
   if (cloud.recovery) html = viewRecovery();
   else if (!S.profile) html = viewOnboarding();
   else if (ui.summary) html = viewSummary();
   else if (S.active && ui.inSession) html = viewRunner();
   else if (ui.ex) html = viewExercise(ui.ex);
+  else if (ui.gymCfg) html = viewGym();
   else html = shell();
   app.innerHTML = html + (ui.sheet ? viewSheet() : '') + (ui.toast ? `<div class="toast ${ui.toast.kind}" role="status">${ui.toast.msg}</div>` : '');
   const chip = app.querySelector('.achip.on'); // que se vea la zona del cuerpo elegida
@@ -224,7 +229,7 @@ function todayCard(T) {
   }
   const c = T.choice;
   if (!c) return choiceCard(T);
-  if (c === 'fuerza' || c === 'movilidad') return strengthCard(T, c);
+  if (c === 'fuerza' || c === 'movilidad' || c === 'calistenia') return strengthCard(T, c);
   if (c === 'spinning') return spinCard(T);
   return `<section class="hero t-rest">
     <p class="eyebrow">${icon('moon')} Descanso</p>
@@ -304,6 +309,7 @@ function choiceCard(T) {
   const opts = [
     { v: 'fuerza', ic: 'dumbbell', title: P.TEMPLATES[p.tpl].name, sub: P.TEMPLATES[p.tpl].subtitle, meta: `${Math.round(sp.est / 60)} min`, tag: p.adj.tag },
     { v: 'spinning', ic: 'bike', title: 'Spinning', sub: p.spin.title, meta: '45 min', tag: null },
+    { v: 'calistenia', ic: 'pullup', title: 'Calistenia', sub: 'Tu peso: espalda, pecho, bíceps y core', meta: `${Math.round(sessionPlan(T, 'calistenia').est / 60)} min`, tag: p.adj.tag },
   ];
   const recTxt = { fuerza: 'fuerza', spinning: 'spinning', movilidad: 'movilidad y core', descanso: 'descansar' }[p.rec];
   return `<section class="choose">
@@ -323,18 +329,22 @@ function choiceCard(T) {
 }
 
 function sessionPlan(T, kind) {
-  const tpl = kind === 'movilidad' ? 'M' : T.tpl;
-  const plan = P.buildSession(tpl, { phase: T.phase, settings: S.settings, mode: 'normal', adj: kind === 'fuerza' ? T.plan.adj : null, budgetMin: budget().min });
+  const tpl = kind === 'movilidad' ? 'M' : kind === 'calistenia' ? 'K' : T.tpl;
+  const plan = P.buildSession(tpl, { phase: T.phase, settings: S.settings, mode: 'normal', adj: kind === 'fuerza' || kind === 'calistenia' ? T.plan.adj : null, budgetMin: budget().min });
   return { tpl, plan, est: P.estimateTotal(plan.items) };
 }
 
-// Ruta de zonas de una lista de ejercicios: [{z, items}]
+// Lugar de un ejercicio = planta (si la has indicado en Mi gimnasio) + zona
+const placeKey = id => (G.floorOf(id) || '') + '|' + zoneOf(id);
+const placeShort = id => { const f = G.floorOf(id); return (f ? G.FLOORS[f].short + ' · ' : '') + ZONES[zoneOf(id)].short; };
+const placeName = id => { const f = G.floorOf(id); return (f ? G.FLOORS[f].name + ' · ' : '') + ZONES[zoneOf(id)].name; };
+// Ruta por lugares de una lista de ejercicios: [{z, f, items}]
 function zoneRuns(items) {
   const runs = [];
-  for (const it of items) { const z = zoneOf(it.id); if (!runs.length || runs.at(-1).z !== z) runs.push({ z, items: [] }); runs.at(-1).items.push(it); }
+  for (const it of items) { const k = placeKey(it.id); if (!runs.length || runs.at(-1).k !== k) runs.push({ k, z: zoneOf(it.id), f: G.floorOf(it.id), id: it.id, items: [] }); runs.at(-1).items.push(it); }
   return runs;
 }
-const zoneRoute = items => `<div class="zroute">${zoneRuns(items).map(r => `<span class="zr z-${r.z}">${ZONES[r.z].short}</span>`).join('<i>→</i>')}</div>`;
+const zoneRoute = items => `<div class="zroute">${zoneRuns(items).map(r => `<span class="zr z-${r.z}">${placeShort(r.id)}</span>`).join('<i>→</i>')}</div>`;
 
 function timeBox(est = 0, T = null, custom = false) {
   const b = budget();
@@ -357,13 +367,14 @@ function strengthCard(T, kind) {
     return { g: b.g, sec: its.reduce((a, i) => a + P.estimateItem(i), 0) };
   }).filter(b => b.sec > 0);
   const notes = [];
-  if (kind === 'fuerza') {
+  if (kind === 'calistenia') notes.push('Tu peso, sin cargar la columna: dominadas y fondos con ayuda en la máquina, remo y flexiones en la barra del Smith, y core al final. Progresas quitando kilos de ayuda o bajando la barra un agujero cuando completes todas las series.');
+  if (kind === 'fuerza' || kind === 'calistenia') {
     if (T.plan.adj.note) notes.push(T.plan.adj.note);
     if (T.phase.key !== 'build') notes.push(`<b>${T.phase.name}.</b> ${T.phase.info}`);
-    if (T.phase.block > 0 && T.phase.week === 3 + 6 * T.phase.block) notes.push(`<b>Bloque nuevo.</b> ${T.phase.block % 2 === 0 ? 'Cambian los ejercicios principales y los accesorios' : 'Cambian los accesorios'} para seguir progresando. Los primeros días, pesos prudentes hasta calibrar.`);
+    if (kind === 'fuerza' && T.phase.block > 0 && T.phase.week === 3 + 6 * T.phase.block) notes.push(`<b>Bloque nuevo.</b> ${T.phase.block % 2 === 0 ? 'Cambian los ejercicios principales y los accesorios' : 'Cambian los accesorios'} para seguir progresando. Los primeros días, pesos prudentes hasta calibrar.`);
   } else notes.push('Movilidad, core McGill y glúteo, sin carga para la columna. Para días con la espalda cargada o cuando no toca fuerza.');
   return `<section class="hero t-fuerza ${kind === 'movilidad' ? 't-mob' : ''}">
-    <p class="eyebrow">Hoy · ${kind === 'movilidad' ? 'Movilidad' : 'Fuerza'}${kind === 'fuerza' && T.plan.adj.tag ? ` · <span class="tag">${T.plan.adj.tag}</span>` : ''}</p>
+    <p class="eyebrow">Hoy · ${kind === 'movilidad' ? 'Movilidad' : kind === 'calistenia' ? 'Calistenia' : 'Fuerza'}${kind !== 'movilidad' && T.plan.adj.tag ? ` · <span class="tag">${T.plan.adj.tag}</span>` : ''}</p>
     <h2>${t.name}</h2>
     <p class="muted">${t.subtitle}</p>
     ${notes.length ? `<div class="adj">${notes.map(n => `<p>${n}</p>`).join('')}</div>` : ''}
@@ -373,8 +384,9 @@ function strengthCard(T, kind) {
     <button class="btn primary xl" data-a="sheet" data-s="pain">${icon('play')} Empezar · ${Math.round(est / 60)}' · fin ${hhmm(new Date(Date.now() + est * 1000))}</button>
     <p class="small muted zr-lbl">${icon('pin')} Recorrido por zonas del gimnasio</p>
     ${zoneRoute(plan.items)}
+    ${G.floorsInUse().length ? '' : `<button class="link-btn" data-a="gymOpen">${icon('pin')} Dime en qué planta está cada máquina y ordeno la ruta por plantas</button>`}
     <details class="preview"><summary>Ver los ${plan.items.length} ejercicios</summary>
-      <ol>${zoneRuns(plan.items).map(r => `<li class="zone-h z-${r.z}">${ZONES[r.z].name}</li>` + r.items.map(i => `<li style="--c:${GROUPS[i.g].color}"><b>${EXERCISES[i.id].name}</b><span>${setsSummary(i)}</span></li>`).join('')).join('')}</ol>
+      <ol>${zoneRuns(plan.items).map(r => `<li class="zone-h z-${r.z}">${placeName(r.id)}</li>` + r.items.map(i => `<li style="--c:${GROUPS[i.g].color}"><b>${EXERCISES[i.id].name}</b><span>${setsSummary(i)}</span></li>`).join('')).join('')}</ol>
     </details>
     <button class="btn ghost" data-a="choose" data-v="">Cambiar: elegir otra cosa</button>
   </section>`;
@@ -449,7 +461,7 @@ function viewRunner() {
     <div class="r-body">
       <div class="r-head">
         <span class="block-chip">${g.name} · ${blockItems.indexOf(it) + 1}/${blockItems.length}</span>
-        <span class="zone-chip z-${zoneOf(it.id)}">${icon('pin')} ${ZONES[zoneOf(it.id)].short}</span>
+        <span class="zone-chip z-${zoneOf(it.id)}">${icon('pin')} ${placeShort(it.id)}</span>
         ${ex.levels ? `<span class="lvl">Nivel ${st.level + 1}: ${ex.levels[st.level].name}</span>` : ''}
       </div>
       ${zoneChange(A, it)}
@@ -567,7 +579,7 @@ function replan(doneItem) {
   A.mark = now;
   const p = projection();
   const left = p.budgetSec - p.elapsed - 20;
-  const ctx = { phase: A.phase, settings: S.settings, mode: A.mode, adj: A.adj, onlyRestore: A.template === 'L' }; // a medida: no añado lo que no elegiste
+  const ctx = { phase: A.phase, settings: S.settings, mode: A.mode, adj: A.adj, onlyRestore: A.template === 'L', extras: P.TEMPLATES[A.template]?.extras }; // a medida: no añado lo que no elegiste
   let r = null;
   if (p.remaining > left + 45) r = P.fitToTime(A.items, left, p.pace);
   else if (left - p.remaining > 300) r = P.expandToTime(A.items, left, ctx, p.pace, 2); // en vivo, como mucho 2 añadidos cada vez
@@ -932,35 +944,44 @@ function viewLibrary() {
 const libBody = () => ui.q.trim().length >= 2 ? searchView() : sectionView();
 
 function libRow(e) {
-  const on = ui.pick.includes(e.id), tg = TECHNOGYM[e.id];
+  const on = ui.pick.includes(e.id), tg = TECHNOGYM[e.id], has = G.available(e.id), f = G.floorOf(e.id);
   const flag = P.getSetting(S.settings, e.id).backFlags >= 2;
-  const meta = [tg && !/^Esterilla$/.test(tg.name) ? tg.name : null, e.muscles.slice(0, 2).join(', ')].filter(Boolean).join(' · ');
+  const meta = !has ? 'No está en tu gimnasio (Perfil → Mi gimnasio)' : [f ? G.FLOORS[f].short : null, tg && !/^Esterilla$/.test(tg.name) ? tg.name : null, e.muscles.slice(0, 2).join(', ')].filter(Boolean).join(' · ');
+  if (!has) return `<div class="lrow off"><button class="lr-main" data-a="openEx" data-id="${e.id}"><span class="thumb">${artSVG(e.art, 1)}</span><span class="lr-txt"><b>${e.name}</b><small>${meta}</small></span></button></div>`;
   return `<div class="lrow ${on ? 'on' : ''}">
     <button class="lr-main" data-a="openEx" data-id="${e.id}"><span class="thumb">${artSVG(e.art, 1)}</span><span class="lr-txt"><b>${e.name}</b><small>${esc(meta)}</small>${flag ? '<em>Te ha molestado la espalda</em>' : ''}</span></button>
     ${e.zone === 'cardio' ? '' : `<button class="lr-add" data-a="pick" data-id="${e.id}" aria-pressed="${on}" aria-label="${on ? 'Quitar de' : 'Añadir a'} mi rutina">${icon(on ? 'check' : 'plus')}</button>`}
   </div>`;
 }
 
+// Filtro por planta (solo si has indicado plantas): lo que no tienes va al final
+const floorOk = e => !ui.libFloor || ui.libFloor === 'all' || G.floorOf(e.id) === ui.libFloor;
+const libSort = list => [...list].sort((a, b) => G.available(b.id) - G.available(a.id));
+const secList = z => libSort(LB.inSection(z).filter(floorOk));
+const areaList = (z, a) => libSort(LB.inArea(z, a).filter(floorOk));
 function sectionView() {
-  const z = ui.libZone, list = LB.inSection(z);
+  const z = ui.libZone, list = secList(z);
+  const floors = G.floorsInUse();
+  const floorBar = floors.length ? `<div class="chips scroll floor-chips">${[['all', 'Todas las plantas'], ...floors.map(f => [f, G.FLOORS[f].name])].map(([k, n]) => `<button class="achip fl ${(ui.libFloor || 'all') === k ? 'on' : ''}" data-a="libFloor" data-v="${k}">${n}</button>`).join('')}</div>` : '';
   const areas = Object.keys(AREAS).filter(k => list.some(e => areasOf(e.id).includes(k)));
   if (ui.libArea !== 'all' && !areas.includes(ui.libArea)) ui.libArea = 'all';
   const a = ui.libArea, sec = LB.SECTIONS.find(x => x.z === z);
-  const tabs = LB.SECTIONS.map(x => `<button class="sec-tab z-${x.z} ${x.z === z ? 'on' : ''}" data-a="libZone" data-v="${x.z}"><b>${x.name}</b><small>${x.sub}</small><i>${LB.inSection(x.z).length}</i></button>`).join('');
-  const chips = [['all', 'Todo', list.length], ...areas.map(k => [k, AREAS[k].name, LB.inArea(z, k).length])]
+  const tabs = LB.SECTIONS.map(x => `<button class="sec-tab z-${x.z} ${x.z === z ? 'on' : ''}" data-a="libZone" data-v="${x.z}"><b>${x.name}</b><small>${x.sub}</small><i>${secList(x.z).length}</i></button>`).join('');
+  const chips = [['all', 'Todo', list.length], ...areas.map(k => [k, AREAS[k].name, areaList(z, k).length])]
     .map(([k, n, c]) => `<button class="achip ${a === k ? 'on' : ''}" data-a="libArea" data-v="${k}">${n}<i>${c}</i></button>`).join('');
   let body;
   if (a === 'all') {
-    body = areas.map(k => { const its = LB.inArea(z, k); return `<details class="lib-group"><summary><span>${AREAS[k].name}</span><i>${its.length}</i></summary><div class="lrows">${its.map(libRow).join('')}</div></details>`; }).join('')
+    body = areas.map(k => { const its = areaList(z, k); return `<details class="lib-group"><summary><span>${AREAS[k].name}</span><i>${its.length}</i></summary><div class="lrows">${its.map(libRow).join('')}</div></details>`; }).join('')
       + `<button class="btn gen" data-a="areaRoutine">${icon('spark')} Hazme una rutina completa de ${sec.name.toLowerCase()}</button>
       <p class="small muted center">Empuje, tirón, hombro, brazos y core de esta zona del gimnasio. Cada vez, una combinación distinta.</p>`;
   } else {
-    const its = LB.inArea(z, a), n = Math.min(its.length, a === 'abdomen' ? 5 : 3);
+    const its = areaList(z, a), n = Math.min(its.filter(e => G.available(e.id)).length, a === 'abdomen' ? 5 : 3);
     body = `<div class="lrows">${its.map(libRow).join('')}</div>
       ${its.length > 1 ? `<button class="btn gen" data-a="areaRoutine">${icon('spark')} ${n === its.length ? `Añade los ${n}` : `Añade ${n} variados`} de ${AREAS[a].name.toLowerCase()}</button>` : ''}`;
   }
   const hint = a === 'all' && z === 'suelo' && !areas.includes('brazos') ? '<p class="small muted">Para brazos, mira <b>Máquinas</b> o <b>Peso libre</b>.</p>' : '';
-  return `<div class="sec-tabs">${tabs}</div><div class="chips scroll area-chips">${chips}</div>${hint}${body}`;
+  const empty = !list.length ? `<p class="empty">No has marcado nada de esta sección en la ${G.FLOORS[ui.libFloor]?.name.toLowerCase() || 'planta elegida'}.</p>` : '';
+  return `${floorBar}<div class="sec-tabs">${tabs}</div><div class="chips scroll area-chips">${chips}</div>${hint}${empty || body}`;
 }
 
 function searchView() {
@@ -973,10 +994,10 @@ function searchView() {
     const z = zoneOf(ids[0]);
     ids.forEach(id => shown.add(id));
     return `<section class="mach z-${z}">
-      <div class="m-head">${icon('pin')}<div><b>${m.name}</b><small>${m.cardio ? 'Cardio' : ids.length + (ids.length === 1 ? ' ejercicio' : ' ejercicios')} · ${ZONES[z].name}</small></div></div>
+      <div class="m-head">${icon('pin')}<div><b>${m.name}</b><small>${ids.some(id => G.available(id)) ? (m.cardio ? 'Cardio' : ids.length + (ids.length === 1 ? ' ejercicio' : ' ejercicios')) + ' · ' + placeName(ids.find(id => G.available(id))) : 'Marcada como que no la tienes (Perfil → Mi gimnasio)'}</small></div></div>
       <div class="lrows">${ids.slice(0, 8).map(id => libRow(EXERCISES[id])).join('')}</div>
       ${ids.length > 8 ? `<p class="small muted">Y ${ids.length - 8} más en la sección ${LB.SECTIONS.find(x => x.z === z)?.name || ''}.</p>` : ''}
-      ${m.cardio ? '' : `<button class="btn primary gen" data-a="machRoutine" data-m="${esc(m.name)}">${icon('spark')} Generar rutina con ${m.zone ? 'esta zona' : 'esta máquina'}</button>`}
+      ${m.cardio || !ids.some(id => G.available(id)) ? '' : `<button class="btn primary gen" data-a="machRoutine" data-m="${esc(m.name)}">${icon('spark')} Generar rutina con ${m.zone ? 'esta zona' : 'esta máquina'}</button>`}
     </section>`;
   }).join('');
   const warn = r.warn.map(w => `<section class="mach warn ${w.neutral ? 'neutral' : ''}">
@@ -997,7 +1018,7 @@ function customPlan(budgetMin = 90, mode = 'normal') {
 function pickTray() {
   const plan = customPlan(), n = ui.pick.length, est = Math.round(P.estimateTotal(plan.items) / 60);
   return `<div class="tray">
-    <button class="tray-main" data-a="sheet" data-s="mine"><b>Mi rutina · ${n} ${n === 1 ? 'ejercicio' : 'ejercicios'}</b><small>≈ ${est}' · ${[...new Set(plan.items.map(i => zoneOf(i.id)))].filter(z => z !== 'cardio').map(z => ZONES[z].short).join(' → ')}</small></button>
+    <button class="tray-main" data-a="sheet" data-s="mine"><b>Mi rutina · ${n} ${n === 1 ? 'ejercicio' : 'ejercicios'}</b><small>≈ ${est}' · ${zoneRuns(plan.items).filter(r => r.z !== 'cardio').map(r => placeShort(r.id)).join(' → ')}</small></button>
     <button class="btn primary sm" data-a="sheet" data-s="mine">Ver y empezar</button>
   </div>`;
 }
@@ -1029,7 +1050,7 @@ function mineSheet() {
   return `<h2>Mi rutina a medida</h2>
     ${ui.gen ? `<p class="muted small">${esc(ui.gen.label)}</p>` : '<p class="muted small">La ordeno por zonas para que no vayas y vuelvas.</p>'}
     ${zoneRoute(plan.items)}
-    <ol class="mine-list">${zoneRuns(plan.items).map(r => `<li class="zone-h z-${r.z}">${ZONES[r.z].name}</li>` + r.items.map(i => `<li style="--c:${GROUPS[i.g].color}">
+    <ol class="mine-list">${zoneRuns(plan.items).map(r => `<li class="zone-h z-${r.z}">${placeName(r.id)}</li>` + r.items.map(i => `<li style="--c:${GROUPS[i.g].color}">
       <span class="ml-txt"><b>${EXERCISES[i.id].name}</b><small>${setsSummary(i)}${mine.has(i.id) ? '' : ' · <em>lo añado yo</em>'}</small></span>
       ${mine.has(i.id) ? `<button class="icon-btn sm" data-a="pick" data-id="${i.id}" aria-label="Quitar ${esc(EXERCISES[i.id].name)}">${icon('x')}</button>` : ''}
     </li>`).join('')).join('')}</ol>
@@ -1049,10 +1070,12 @@ function zoneChange(A, it) {
   if (it.sets.some(s => s.done)) return '';
   const prev = A.items.filter((x, k) => k !== A.idx && x.status === 'done').at(-1) || A.items[A.idx - 1];
   if (!prev) return '';
-  const z = zoneOf(it.id);
-  if (zoneOf(prev.id) === z) return '';
-  const here = A.items.filter(x => x.status === 'todo' && zoneOf(x.id) === z).length;
-  return `<div class="mode-banner zbanner z-${z}">${icon('pin')}<span>Cambia a la ${ZONES[z].name.toLowerCase()} · ${here} ${here === 1 ? 'ejercicio' : 'ejercicios'} aquí</span></div>`;
+  const z = zoneOf(it.id), k = placeKey(it.id);
+  if (placeKey(prev.id) === k) return '';
+  const here = A.items.filter(x => x.status === 'todo' && placeKey(x.id) === k).length;
+  const f = G.floorOf(it.id), f0 = G.floorOf(prev.id);
+  const go = f && f0 && f !== f0 ? `${G.floorIdx(f) > G.floorIdx(f0) ? 'Sube' : 'Baja'} a la ${G.FLOORS[f].name.toLowerCase()} · ${ZONES[z].short.toLowerCase()}` : `Cambia a la ${ZONES[z].name.toLowerCase()}${f ? ' (' + G.FLOORS[f].name.toLowerCase() + ')' : ''}`;
+  return `<div class="mode-banner zbanner z-${z}">${icon('pin')}<span>${go} · ${here} ${here === 1 ? 'ejercicio' : 'ejercicios'} aquí</span></div>`;
 }
 
 // Dónde se hace: máquina Technogym (nombre de la placa) + zona
@@ -1060,7 +1083,7 @@ function whereBox(id) {
   const ex = EXERCISES[id], tg = TECHNOGYM[id], z = zoneOf(id);
   return `<div class="where-box z-${z}">
     <div class="wb-main">${icon('pin')}<div><b>${tg ? tg.name : ex.machine}</b><small>${tg ? tg.what : ''}</small></div></div>
-    <p class="wb-sub">${ZONES[z].name}${tg && !/Esterilla|mancuerna|Banco/i.test(tg.name) ? ' · busca este nombre en la placa de la máquina' : ''}</p>
+    <p class="wb-sub">${placeName(id)}${tg && !/Esterilla|mancuerna|Banco/i.test(tg.name) ? ' · busca este nombre en la placa de la máquina' : ''}</p>
   </div>`;
 }
 
@@ -1114,6 +1137,43 @@ function viewExercise(id) {
   </main>`;
 }
 
+// ───────── MI GIMNASIO: máquinas y plantas ─────────
+function gymCard() {
+  const g = G.gymSummary(), fl = G.floorsInUse();
+  return `<section class="card">
+    <p class="eyebrow">${icon('pin')} Mi gimnasio</p>
+    <p><b>${g.has}</b> de ${g.total} máquinas o zonas · <b>${g.placed}</b> con planta${fl.length ? ' (' + fl.map(f => G.FLOORS[f].short).join(', ') + ')' : ''}</p>
+    <p class="small muted">Dime qué máquinas hay y en qué planta está cada una: ordeno las sesiones para que cambies de planta lo mínimo y no te mando a máquinas que no existen.</p>
+    <button class="btn" data-a="gymOpen">${icon('gear')} Configurar máquinas y plantas</button>
+  </section>`;
+}
+function viewGym() {
+  const count = f => Object.keys(G.EQUIPMENT).filter(k => G.hasEquip(k) && G.equipCfg(k).floor === f).length;
+  const none = Object.keys(G.EQUIPMENT).filter(k => G.hasEquip(k) && !G.equipCfg(k).floor).length;
+  const off = Object.keys(G.EQUIPMENT).filter(k => !G.hasEquip(k)).length;
+  return `<main class="page gym">
+    <header class="r-top"><button class="icon-btn" data-a="gymClose" aria-label="Volver">${icon('back')}</button><span class="block-chip">Perfil</span><span></span></header>
+    <h1>Mi gimnasio</h1>
+    <p class="muted">Marca las máquinas que hay y la planta de cada una. Ordeno cada sesión por plantas y zonas, y si una máquina no está, la cambio por la alternativa más parecida.</p>
+    <div class="gym-sum">${G.FLOOR_ORDER.map(f => `<span><b>${count(f)}</b>${G.FLOORS[f].name}</span>`).join('')}<span class="${none ? 'warn' : ''}"><b>${none}</b>Sin planta</span><span><b>${off}</b>No las hay</span></div>
+    ${G.EQUIP_CATS.map((c, ci) => `<section class="card gym-cat">
+      <div class="gc-head"><p class="eyebrow">${c.name}</p><div class="gc-all"><small>Todas en</small>${G.FLOOR_ORDER.map(f => `<button data-a="gymFloorAll" data-c="${ci}" data-v="${f}">${G.FLOORS[f].short}</button>`).join('')}</div></div>
+      ${c.keys.map(k => { const q = G.EQUIPMENT[k], cfg = G.equipCfg(k); return `<div class="gym-row ${cfg.has ? '' : 'off'}">
+        <label class="gr-has"><input type="checkbox" data-a="gymHas" data-k="${k}" ${cfg.has ? 'checked' : ''}><span><b>${q.name}</b><small>${q.what}${cfg.has ? '' : ' · no la hay'}</small></span></label>
+        <div class="seg-pick gr-floor">${G.FLOOR_ORDER.map(f => `<button class="${cfg.floor === f ? 'on' : ''}" data-a="gymFloor" data-k="${k}" data-v="${f}" ${cfg.has ? '' : 'disabled'}>${G.FLOORS[f].short}</button>`).join('')}</div>
+      </div>`; }).join('')}
+    </section>`).join('')}
+    <p class="small muted center">Se guarda al momento y se copia en la nube con tu perfil, así Claude también lo tiene en cuenta cuando revise tu programa.</p>
+    <button class="btn primary" data-a="gymClose">${icon('check')} Listo</button>
+  </main>`;
+}
+function setEquip(k, patch) {
+  const equip = { ...(S.prefs.gym?.equip || {}) };
+  equip[k] = { ...G.equipCfg(k), ...patch };
+  S.prefs.gym = { ...(S.prefs.gym || {}), equip };
+  G.setGym(S.prefs.gym); save(); enqueue('profile', 'me');
+}
+
 // ───────── PERFIL ─────────
 function viewProfile() {
   const p = S.profile;
@@ -1141,6 +1201,7 @@ function viewProfile() {
     ${lineChart(mets.map(m => ({ x: m.date, y: m.kg })), { unit: 'kg', color: 'var(--c-core)' })}
   </section>
   ${weekPrefsCard()}
+  ${gymCard()}
   <section class="card">
     <p class="eyebrow">Copia en la nube y conexión con Claude</p>
     ${cloudBlock()}
@@ -1163,7 +1224,7 @@ function viewProfile() {
     <p>Para y consulta con tu médico si notas dolor que baja por la pierna, hormigueo, pérdida de fuerza o dolor que empeora durante la sesión. La app no sustituye a tu médico ni a tu fisioterapeuta.</p>
   </section>
   <button class="btn ghost sm" data-a="export">Exportar mis datos (JSON)</button>
-  <p class="muted small center ver">App Gym · v1.7</p>`;
+  <p class="muted small center ver">App Gym · v1.8</p>`;
 }
 
 function weekPrefsCard() {
@@ -1255,7 +1316,7 @@ function viewSheet() {
         <button data-a="feel" data-v="bien" class="f-bien"><b>💪</b>Justo<small>exigente pero bien</small></button>
         <button data-a="feel" data-v="duro" class="f-duro"><b>😣</b>Duro<small>al límite / técnica peor</small></button>
       </div>
-      ${(() => { const A = S.active, nx = A.items.find((x, k) => k > A.idx && x.status === 'todo') || A.items.find((x, k) => k !== A.idx && x.status === 'todo'); if (!nx) return ''; const z = zoneOf(nx.id), moves = z !== zoneOf(it.id); return `<p class="next-ex ${moves ? 'moves' : ''}">${icon('pin')} Siguiente: <b>${EXERCISES[nx.id].name}</b> · ${moves ? 'cambia a ' : ''}${ZONES[z].short.toLowerCase()}</p>`; })()}`;
+      ${(() => { const A = S.active, nx = A.items.find((x, k) => k > A.idx && x.status === 'todo') || A.items.find((x, k) => k !== A.idx && x.status === 'todo'); if (!nx) return ''; const moves = placeKey(nx.id) !== placeKey(it.id); return `<p class="next-ex ${moves ? 'moves' : ''}">${icon('pin')} Siguiente: <b>${EXERCISES[nx.id].name}</b> · ${moves ? 'cambia a ' : ''}${placeShort(nx.id).toLowerCase()}</p>`; })()}`;
       break;
     }
     case 'finish':
@@ -1274,7 +1335,7 @@ function viewSheet() {
       <button class="btn danger" data-a="discard">Descartar sesión</button>`;
       break;
     case 'map':
-      body = `<h2>Sesión de hoy</h2><p class="muted small">Toca un ejercicio para ir a él.</p><ol class="map">${S.active.items.map((it, k) => `${k === 0 || zoneOf(S.active.items[k - 1].id) !== zoneOf(it.id) ? `<li class="zone-h z-${zoneOf(it.id)}">${ZONES[zoneOf(it.id)].name}</li>` : ''}<li><button class="s-${it.status} ${k === S.active.idx ? 'cur' : ''}" data-a="jump" data-i="${k}" style="--c:${GROUPS[it.g].color}">
+      body = `<h2>Sesión de hoy</h2><p class="muted small">Toca un ejercicio para ir a él.</p><ol class="map">${S.active.items.map((it, k) => `${k === 0 || placeKey(S.active.items[k - 1].id) !== placeKey(it.id) ? `<li class="zone-h z-${zoneOf(it.id)}">${placeName(it.id)}</li>` : ''}<li><button class="s-${it.status} ${k === S.active.idx ? 'cur' : ''}" data-a="jump" data-i="${k}" style="--c:${GROUPS[it.g].color}">
         <i></i><b>${EXERCISES[it.id].name}</b><small>${it.status === 'done' ? 'Hecho' : it.status === 'skipped' ? (it.trimmed ? 'Quitado por tiempo' : 'Saltado') : (it.extra ? 'Extra · ' : '') + setsSummary(it)}</small></button></li>`).join('')}</ol>`;
       break;
     case 'note': {
@@ -1308,13 +1369,13 @@ function viewSheet() {
       const A = S.active, it = A.items[A.idx];
       const slot = it.slot || SLOT_OF[it.id] || it.id;
       const inSession = new Set(A.items.map(i => i.id));
-      const zNow = zoneOf(it.id);
-      const opts = ALTERNATIVES[slot] ? optionsFor(slot).filter(id => !inSession.has(id)).sort((a, b) => (zoneOf(a) !== zNow) - (zoneOf(b) !== zNow)) : [];
+      const zNow = zoneOf(it.id), pNow = placeKey(it.id);
+      const opts = ALTERNATIVES[slot] ? optionsFor(slot).filter(id => !inSession.has(id) && G.available(id)).sort((a, b) => (placeKey(a) !== pNow) - (placeKey(b) !== pNow) || (zoneOf(a) !== zNow) - (zoneOf(b) !== zNow)) : [];
       const later = A.items.some((x, k) => k > A.idx && x.status === 'todo');
       body = `<h2>${EXERCISES[it.id].name}</h2>
       ${later ? `<button class="btn xl" data-a="busy">${icon('clock')} Está ocupada: lo hago después</button>` : '<p class="muted small">Es el último ejercicio: si la máquina está ocupada, cámbialo por otro.</p>'}
       ${opts.length ? `<p class="eyebrow sw-title">O cámbialo por</p>
-      <div class="swaps">${opts.map(id => swapBtn(id, 'swapTo', [zoneOf(id) === zNow ? 'Misma zona' : 'Zona de ' + ZONES[zoneOf(id)].short.toLowerCase(), id === slot ? 'el de base' : EXERCISES[id].swapOnly ? 'con tu peso' : ''].filter(Boolean).join(' · '))).join('')}</div>
+      <div class="swaps">${opts.map(id => swapBtn(id, 'swapTo', [placeKey(id) === pNow ? 'Aquí mismo' : placeShort(id), id === slot ? 'el de base' : EXERCISES[id].swapOnly ? 'con tu peso' : ''].filter(Boolean).join(' · '))).join('')}</div>
       <label class="toggle"><input type="checkbox" id="pinSwap"><span>Usar siempre el que elija (no rotar)</span></label>`
       : '<p class="muted small">Este ejercicio no tiene alternativas: forma parte de tu base de core y progresa por niveles.</p>'}`;
       break;
@@ -1377,6 +1438,7 @@ const actions = {
     const T = todayInfo();
     if (ui.sheet?.custom) return startSession('L', v, 'custom', T.plan.adj);
     if (T.choice === 'movilidad') startSession('M', v, 'movilidad');
+    else if (T.choice === 'calistenia') startSession('K', v, 'fuerza', T.plan.adj);
     else startSession(T.tpl, v, 'fuerza', T.plan.adj);
   },
   choose: d => {
@@ -1555,6 +1617,12 @@ const actions = {
   openEx: d => { ui.ex = d.id; render(); scrollTo(0, 0); },
   libZone: d => { ui.libZone = d.v; ui.libArea = 'all'; LS.set('gymapp.libZone', d.v); render(); },
   libArea: d => { ui.libArea = d.v; render(); },
+  libFloor: d => { ui.libFloor = d.v; render(); },
+  gymOpen: () => { ui.gymCfg = true; ui.sheet = null; render(); scrollTo(0, 0); },
+  gymClose: () => { ui.gymCfg = false; render(); scrollTo(0, 0); },
+  gymHas: (d, el) => { setEquip(d.k, { has: el.checked }); render(); },
+  gymFloor: d => { setEquip(d.k, { floor: G.equipCfg(d.k).floor === d.v ? null : d.v }); render(); },
+  gymFloorAll: d => { for (const k of G.EQUIP_CATS[+d.c].keys) if (G.hasEquip(k)) setEquip(k, { floor: d.v }); render(); toast(`${G.EQUIP_CATS[+d.c].name}: ${G.FLOORS[d.v].name.toLowerCase()}`); },
   qClear: () => { ui.q = ''; render(); app.querySelector('[data-live="q"]')?.focus(); },
   pick: d => {
     const on = ui.pick.includes(d.id);
@@ -1646,7 +1714,7 @@ function traducir(m) {
 app.addEventListener('click', e => {
   const el = e.target.closest('[data-a]');
   if (!el || el.disabled) return;
-  if (el.tagName === 'INPUT' && el.type === 'checkbox' && el.dataset.a !== 'pref') return;
+  if (el.tagName === 'INPUT' && el.type === 'checkbox' && el.dataset.a !== 'pref' && el.dataset.a !== 'gymHas') return;
   const fn = actions[el.dataset.a];
   if (fn) fn(el.dataset, el, e);
 });

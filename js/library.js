@@ -1,6 +1,7 @@
 // Biblioteca: tres secciones (esterilla, máquinas, peso libre), zonas del cuerpo,
 // buscador por nombre de máquina Technogym o de ejercicio, y generador de rutinas.
 import { EXERCISES, TECHNOGYM, AREAS, areasOf, zoneOf } from './exercises.js';
+import { available, floorOf } from './gym.js';
 
 export const SECTIONS = [
   { z: 'suelo', name: 'Esterilla', sub: 'Peso corporal' },
@@ -69,7 +70,7 @@ export function search(q) {
 const isPush = id => /^(press|flexiones)/i.test(EXERCISES[id].name);
 const isPull = id => /dorsal/i.test(EXERCISES[id].muscles[0]) && !/pullover/i.test(EXERCISES[id].name);
 export const balance = ids => ({ push: ids.filter(isPush).length, pull: ids.filter(isPull).length });
-const usable = (id, settings) => EXERCISES[id] && !settings?.[id]?.disabled;
+const usable = (id, settings) => EXERCISES[id] && !settings?.[id]?.disabled && available(id);
 // Barajado con semilla: misma semilla = misma rutina; otra semilla = otra combinación
 function shuffle(arr, seed) {
   let a = Math.imul(seed * 7919 + 13, 2654435761) >>> 0;
@@ -110,7 +111,7 @@ export function machineRoutine(m, { settings = {}, seed = 0 } = {}) {
   const pool = (a, filt = () => true) => Object.values(EXERCISES).filter(e => listable(e) && !out.includes(e.id) && areasOf(e.id).includes(a) && filt(e));
   // primero, de la misma zona del gimnasio: no vas y vuelves
   const take = (list, n = 1) => {
-    const same = list.filter(e => zoneOf(e.id) === z && !out.includes(e.id));
+    const same = list.filter(e => zoneOf(e.id) === z && floorOf(e.id) === floorOf(anchor) && !out.includes(e.id) && available(e.id));
     for (const id of pickVaried(same.length >= n ? same : list.filter(e => !out.includes(e.id)), n, seed, settings)) if (!out.includes(id)) out.push(id);
   };
   if (area === 'brazos') {

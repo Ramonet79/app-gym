@@ -356,6 +356,7 @@ export const EXERCISES = {
   },
   flexiones_inclinadas: {
     name: 'Flexiones inclinadas', group: 'fuerza', swapOnly: true, kind: 'reps', sets: 3, reps: [8, 12], rest: 60, bodyweight: true,
+    levels: [{ name: 'Barra a la altura del pecho' }, { name: 'Barra a la cintura' }, { name: 'Barra a medio muslo' }, { name: 'Barra a la altura de la rodilla' }, { name: 'En el suelo, cuerpo entero' }],
     machine: 'Banco o barra de la máquina Smith (a la altura de la cadera para empezar)', muscles: ['Pectoral', 'Tríceps', 'Core'],
     setup: ['Manos en el banco o barra, algo más abiertas que los hombros', 'Cuerpo en línea recta de cabeza a talones', 'Cuanto más alto el apoyo, más fácil'],
     cues: ['Aprieta glúteos y abdomen: el cuerpo es una tabla', 'Baja el pecho hasta casi tocar', 'Cuando hagas 12 fáciles, apoya más bajo'],
@@ -384,6 +385,7 @@ export const EXERCISES = {
   },
   remo_invertido: {
     name: 'Remo invertido en Smith', group: 'fuerza', swapOnly: true, kind: 'reps', sets: 3, reps: [8, 12], rest: 60, bodyweight: true,
+    levels: [{ name: 'Barra a la altura del pecho, rodillas dobladas' }, { name: 'Barra a la cintura, rodillas dobladas' }, { name: 'Barra a la cintura, piernas estiradas' }, { name: 'Barra a medio muslo, piernas estiradas' }],
     machine: 'Máquina Smith con la barra a la altura de la cintura', muscles: ['Dorsal', 'Romboides', 'Bíceps', 'Core'],
     setup: ['Túmbate debajo de la barra y agárrala algo más abierto que los hombros', 'Rodillas dobladas, pies planos (versión fácil)', 'Cuerpo recto de hombros a rodillas'],
     cues: ['Tira llevando el pecho a la barra', 'Junta escápulas arriba 1 s', 'Cadera alta todo el rato'],
@@ -919,6 +921,41 @@ export const EXERCISES = {
     },
   },
 
+  // ───────── CALISTENIA (v1.8): tu peso, con asistencia o con la altura de la barra ─────────
+  dominada_supina_asistida: {
+    name: 'Dominada supina asistida', group: 'fuerza', kind: 'reps', sets: 3, reps: [6, 10], rest: 75, startKg: 45, incKg: 5, assist: true,
+    machine: 'Máquina de dominadas asistidas, agarre con las palmas hacia ti', muscles: ['Dorsal ancho', 'Bíceps', 'Core'],
+    setup: ['El peso es la AYUDA: más kilos = más fácil', 'Rodillas en la plataforma, manos a la anchura de los hombros, palmas hacia ti', 'Antes de tirar, baja los hombros (escápulas abajo)'],
+    cues: ['Sube llevando el pecho a la barra', 'Barbilla por encima de las manos, 1 s arriba', 'Baja en 3 s hasta estirar los brazos'],
+    avoid: ['Balancearte o dar impulso', 'Arquear la lumbar para subir', 'Soltar de golpe abajo'],
+    why: 'La dominada con las palmas hacia ti es el mejor ejercicio con tu peso para espalda Y bíceps a la vez. Colgado, la columna se descomprime. La app irá quitando ayuda.',
+  },
+  fondos_asistidos: {
+    name: 'Fondos asistidos', group: 'fuerza', kind: 'reps', sets: 3, reps: [8, 10], rest: 75, startKg: 40, incKg: 5, assist: true,
+    machine: 'Máquina de dominadas asistidas, en las asas de fondos', muscles: ['Pectoral inferior', 'Tríceps', 'Hombro anterior'],
+    setup: ['El peso es la AYUDA: más kilos = más fácil', 'Rodillas en la plataforma, manos en las asas paralelas', 'Brazos estirados, hombros abajo y lejos de las orejas'],
+    cues: ['Baja en 2-3 s inclinando un poco el tronco hacia delante', 'Solo hasta que el codo forme 90º', 'Empuja exhalando hasta estirar'],
+    avoid: ['Bajar más de 90º (castiga el hombro)', 'Encoger los hombros', 'Si notas el hombro, cámbialo por flexiones'],
+    why: 'Fondos con ayuda: el empuje con tu peso que más trabaja el pecho bajo. Rango corto y asistencia para cuidar el hombro a los 47.',
+  },
+  curl_peso_corporal: {
+    name: 'Curl de bíceps con tu peso en la barra', group: 'fuerza', kind: 'reps', sets: 3, reps: [8, 12], rest: 60, bodyweight: true,
+    levels: [{ name: 'Barra a la altura del pecho' }, { name: 'Barra a la cintura' }, { name: 'Barra a medio muslo' }],
+    machine: 'Multipower (Smith) con la barra a la altura del pecho para empezar', muscles: ['Bíceps', 'Braquial', 'Core'],
+    setup: ['Colgado debajo de la barra, agarre con las palmas hacia ti y manos juntas', 'Cuerpo recto de hombros a rodillas, rodillas dobladas y pies planos', 'Cuanto más alta la barra, más fácil'],
+    cues: ['Dobla SOLO los codos y lleva la frente hacia la barra', 'Los codos apuntan a la barra y no bajan', 'Baja en 2-3 s'],
+    avoid: ['Convertirlo en un remo (tirar con la espalda)', 'Dejar caer la cadera'],
+    why: 'Bíceps a tope solo con tu peso, con el cuerpo en plancha: trabaja el core a la vez y no carga la columna.',
+  },
+  isometrico_dominada: {
+    name: 'Isométrico arriba de la dominada', group: 'fuerza', kind: 'hold', sets: 2, hold: 15, rest: 60, maxHold: 30,
+    machine: 'Máquina de dominadas asistidas (misma ayuda que en las dominadas)', muscles: ['Bíceps', 'Dorsal ancho', 'Agarre'],
+    setup: ['Misma ayuda que en la dominada supina', 'Sube a la posición alta: barbilla por encima de las manos'],
+    cues: ['Aguanta arriba con los codos doblados y el pecho cerca de la barra', 'Hombros abajo, abdomen firme', 'Al final, baja en 3-4 s'],
+    avoid: ['Dejar caer los hombros hacia las orejas', 'Aguantar el aire'],
+    why: 'Remate para bíceps y espalda: los isométricos dan fuerza en el punto más difícil de la dominada sin desgastar las articulaciones.',
+  },
+
   // ───────── VUELTA A LA CALMA ─────────
   caminar: {
     name: 'Paseo + respiración', group: 'calma', kind: 'time', minutes: 2,
@@ -976,6 +1013,19 @@ X.remo_polea_unilateral.art = { ...X.remo_polea.art, A: { ...X.remo_polea.art.A,
 X.triceps_unilateral.art = { ...X.triceps_polea.art, dyn: p => cable(136, 12, p.w) + grip(p.w) };
 X.press_pecho_unilateral.art = { ...X.press_pecho.art, A: { ...X.press_pecho.art.A, e2: [74, 94], w2: [92, 104] } };
 X.curl_martillo_polea.art = { ...X.curl_polea.art, dyn: p => cable(148, 140, p.w) + rope(p.w) };
+X.dominada_supina_asistida.art = { ...X.dominada_asistida.art };
+X.isometrico_dominada.art = { ...X.dominada_asistida.art, A: { ...X.dominada_asistida.art.A, ...X.dominada_asistida.art.B }, B: { h: [74, 22], s: [72, 38] }, dur: 3000 };
+X.fondos_asistidos.art = {
+  back: R(100, 4, 8, 146) + L(70, 84, 104, 84, 4) + C(76, 84, 4, 'hi'),
+  A: { face: 1, h: [75, 30], s: [73, 46], hp: [72, 82], k: [76, 112], a: [50, 116], f: [44, 112], e: [75, 64], w: [76, 84] },
+  B: { h: [80, 47], s: [76, 62], hp: [71, 98], k: [75, 128], a: [49, 132], f: [43, 128], e: ik([76, 62], [76, 84], 19, 20, -1) },
+  dyn: p => R(p.k[0] - 22, p.k[1] + 4, 40, 7) + L(p.k[0] + 10, p.k[1] + 11, 102, p.k[1] + 11, 4),
+};
+X.curl_peso_corporal.art = {
+  back: R(148, 8, 8, 142) + C(140, 72, 4, 'hi'), flip: true, guide: 'h',
+  A: { face: 1, h: [131, 102], s: [118, 110], hp: [80, 128], k: ik([80, 128], [48, 146], 30, 35, -1), a: [48, 146], f: [57, 147], e: [129, 91], w: [140, 72] },
+  B: { h: [129, 93], s: [116, 102], hp: [79, 126], k: ik([79, 126], [48, 146], 30, 35, -1), e: [137, 94] },
+};
 X.pallof_rodillas.art = { ...X.pallof.art, label: 'Vista desde arriba · de rodillas' };
 X.remo_banco_inclinado.art = { ...X.y_inclinado.art, B: { e: [72, 90], w: [76, 112] } };
 X.curl_martillo_sentado.art = { back: R(53, 36, 9, 80) + SEAT, A: { ...SEATED, e: [72, 94], w: [74, 116] }, B: { w: [92, 82] }, dyn: p => dbv(p.w) };
@@ -1048,6 +1098,10 @@ const STEPS = {
   triceps_tumbado: ['Estira los brazos', 'Baja junto a la cabeza', 'Codos al techo'],
   patada_triceps: ['Estira atrás', 'Vuelve a 90º', 'Brazo quieto'],
   encogimientos: ['Hombros a las orejas', 'Baja despacio', 'Aguanta 1 s'],
+  dominada_supina_asistida: ['Pecho a la barra', 'Baja en 3 s', 'Barbilla arriba 1 s'],
+  fondos_asistidos: ['Empuja arriba', 'Baja a 90º (2-3 s)', 'Hombros abajo'],
+  curl_peso_corporal: ['Frente a la barra', 'Baja en 2-3 s', 'Solo los codos'],
+  isometrico_dominada: ['Sube', 'Baja en 3-4 s', 'Aguanta arriba'],
 };
 for (const e of Object.values(EXERCISES)) {
   if (!e.art) continue;
@@ -1056,7 +1110,7 @@ for (const e of Object.values(EXERCISES)) {
 }
 EXERCISES.remo_invertido.art.flip = true;
 // La guía sigue la cabeza cuando se mueve el cuerpo entero
-for (const id of ['dominada_asistida', 'remo_invertido', 'flexiones_inclinadas', 'flexiones_rodillas']) EXERCISES[id].art.guide = 'h';
+for (const id of ['dominada_asistida', 'remo_invertido', 'flexiones_inclinadas', 'flexiones_rodillas', 'dominada_supina_asistida', 'isometrico_dominada', 'fondos_asistidos']) EXERCISES[id].art.guide = 'h';
 for (const id of ['puente', 'plancha_lateral', 'puente_una_pierna', 'oso', 'estiramiento_flexor']) EXERCISES[id].art.guide = 'hp';
 for (const id of ['patada_cuadrupedia', 'heel_taps']) EXERCISES[id].art.guide = 'a';
 
@@ -1069,15 +1123,16 @@ export const ALTERNATIVES = {
   remo_pecho: ['remo_mancuerna', 'remo_invertido', 'remo_banco_inclinado'],
   press_hombro: ['press_hombro_mancuernas'],
   face_pull: ['pajaros_maquina', 'y_inclinado', 'pajaros_polea', 'rotacion_externa_polea'],
-  jalon: ['jalon_neutro', 'dominada_asistida'],
+  jalon: ['jalon_neutro', 'dominada_asistida', 'dominada_supina_asistida'],
   press_inclinado: ['press_inclinado_mancuernas'],
   remo_polea: ['remo_polea_unilateral', 'remo_mancuerna'],
   pec_deck: ['cruce_poleas', 'aperturas_mancuernas', 'cruce_poleas_bajo'],
-  curl_maquina: ['curl_mancuernas_inclinado', 'curl_polea', 'curl_martillo_sentado', 'curl_martillo_polea'],
+  curl_maquina: ['curl_mancuernas_inclinado', 'curl_polea', 'curl_martillo_sentado', 'curl_martillo_polea', 'curl_peso_corporal'],
   triceps_polea: ['triceps_maquina', 'triceps_unilateral', 'triceps_tumbado', 'patada_triceps'],
   elev_laterales: ['laterales_maquina', 'laterales_polea'],
 };
-export const MAIN_LIFTS = new Set(['press_pecho', 'remo_pecho', 'jalon', 'press_inclinado', 'remo_polea', 'press_hombro']);
+export const MAIN_LIFTS = new Set(['press_pecho', 'remo_pecho', 'jalon', 'press_inclinado', 'remo_polea', 'press_hombro',
+  'dominada_supina_asistida', 'fondos_asistidos', 'remo_invertido', 'flexiones_inclinadas']); // los cuatro últimos: principales de la calistenia
 export const SLOT_OF = {};
 for (const [base, alts] of Object.entries(ALTERNATIVES)) { SLOT_OF[base] = base; for (const a of alts) SLOT_OF[a] = SLOT_OF[a] || base; EXERCISES[base].isBase = true; }
 export const optionsFor = slot => [slot, ...(ALTERNATIVES[slot] || [])];
@@ -1105,9 +1160,10 @@ const ZONE_OF = {
     'retraccion_cervical', 'isometrico_cuello', 'angeles_suelo', 'estiramiento_flexor', 'estiramiento_pectoral'],
   maquinas: ['pallof', 'press_pecho', 'remo_pecho', 'press_hombro', 'face_pull', 'jalon', 'press_inclinado', 'remo_polea', 'pec_deck', 'curl_maquina', 'triceps_polea',
     'pajaros_maquina', 'jalon_neutro', 'dominada_asistida', 'remo_polea_unilateral', 'cruce_poleas', 'curl_polea', 'triceps_maquina', 'triceps_unilateral', 'laterales_maquina', 'laterales_polea',
+    'dominada_supina_asistida', 'fondos_asistidos', 'isometrico_dominada',
     'press_pecho_unilateral', 'cruce_poleas_bajo', 'pullover_polea', 'rotacion_externa_polea', 'curl_martillo_polea', 'pajaros_polea', 'pallof_rodillas'],
   libre: ['carry', 'elev_laterales', 'press_mancuernas', 'flexiones_inclinadas', 'remo_mancuerna', 'remo_invertido', 'press_hombro_mancuernas', 'y_inclinado', 'press_inclinado_mancuernas', 'curl_mancuernas_inclinado',
-    'aperturas_mancuernas', 'press_suelo_mancuernas', 'remo_banco_inclinado', 'curl_martillo_sentado', 'triceps_tumbado', 'patada_triceps', 'encogimientos'],
+    'aperturas_mancuernas', 'press_suelo_mancuernas', 'remo_banco_inclinado', 'curl_martillo_sentado', 'triceps_tumbado', 'patada_triceps', 'encogimientos', 'curl_peso_corporal'],
 };
 for (const [z, ids] of Object.entries(ZONE_OF)) for (const id of ids) if (EXERCISES[id]) EXERCISES[id].zone = z;
 // Si en tu gimnasio un ejercicio está en otra zona, se corrige desde la ficha del ejercicio (se guarda en tus preferencias).
@@ -1161,6 +1217,10 @@ export const TECHNOGYM = {
   curl_martillo_polea: { name: 'Crossover o Dual Adjustable Pulley', what: 'polea baja con cuerda' },
   pajaros_polea: { name: 'Crossover', what: 'las dos poleas a la altura de los hombros' },
   pallof_rodillas: { name: 'Crossover o Dual Adjustable Pulley', what: 'polea a la altura del pecho estando de rodillas' },
+  dominada_supina_asistida: { name: 'Kneeling Easy Chin Dip', what: 'dominadas asistidas, agarre con las palmas hacia ti' },
+  fondos_asistidos: { name: 'Kneeling Easy Chin Dip', what: 'asas paralelas de fondos de la misma máquina' },
+  isometrico_dominada: { name: 'Kneeling Easy Chin Dip', what: 'misma máquina y ayuda que la dominada' },
+  curl_peso_corporal: { name: 'Multipower', what: 'máquina Smith, barra a la altura del pecho para empezar' },
   aperturas_mancuernas: { name: 'Banco plano + mancuernas', what: 'zona de peso libre' },
   press_suelo_mancuernas: { name: 'Esterilla + mancuernas', what: 'zona de peso libre' },
   remo_banco_inclinado: { name: 'Banco regulable + mancuernas', what: 'respaldo a 30-45º, boca abajo' },
@@ -1186,13 +1246,13 @@ export const AREAS = {
   movilidad: { name: 'Movilidad', kw: 'movilidad estirar estiramiento estiramientos flexibilidad' },
 };
 const AREA_OF = {
-  pecho: ['press_pecho', 'press_inclinado', 'pec_deck', 'press_mancuernas', 'flexiones_inclinadas', 'press_inclinado_mancuernas', 'cruce_poleas',
+  pecho: ['fondos_asistidos', 'press_pecho', 'press_inclinado', 'pec_deck', 'press_mancuernas', 'flexiones_inclinadas', 'press_inclinado_mancuernas', 'cruce_poleas',
     'flexiones_rodillas', 'press_pecho_unilateral', 'cruce_poleas_bajo', 'aperturas_mancuernas', 'press_suelo_mancuernas'],
-  espalda: ['remo_pecho', 'jalon', 'remo_polea', 'remo_mancuerna', 'remo_invertido', 'jalon_neutro', 'dominada_asistida', 'remo_polea_unilateral',
+  espalda: ['dominada_supina_asistida', 'remo_pecho', 'jalon', 'remo_polea', 'remo_mancuerna', 'remo_invertido', 'jalon_neutro', 'dominada_asistida', 'remo_polea_unilateral',
     'pullover_polea', 'remo_banco_inclinado', 'face_pull', 'pajaros_maquina', 'y_inclinado', 'pajaros_polea', 'angeles_suelo'],
   hombro: ['press_hombro', 'press_hombro_mancuernas', 'elev_laterales', 'laterales_maquina', 'laterales_polea', 'face_pull', 'pajaros_maquina', 'y_inclinado',
     'pajaros_polea', 'rotacion_externa_polea', 'press_inclinado', 'angeles_suelo'],
-  brazos: ['curl_maquina', 'curl_mancuernas_inclinado', 'curl_polea', 'triceps_polea', 'triceps_maquina', 'triceps_unilateral',
+  brazos: ['curl_peso_corporal', 'isometrico_dominada', 'curl_maquina', 'curl_mancuernas_inclinado', 'curl_polea', 'triceps_polea', 'triceps_maquina', 'triceps_unilateral',
     'curl_martillo_polea', 'curl_martillo_sentado', 'triceps_tumbado', 'patada_triceps'],
   abdomen: ['curl_up', 'dead_bug', 'plancha_frontal', 'plancha_lateral', 'bird_dog', 'pallof', 'carry', 'heel_taps', 'oso', 'bracing', 'plancha_alta_toques', 'pallof_rodillas'],
   lumbar: ['bird_dog', 'puente', 'puente_una_pierna', 'patada_cuadrupedia', 'plancha_lateral'],
