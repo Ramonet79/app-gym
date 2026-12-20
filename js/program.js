@@ -51,11 +51,11 @@ export const TEMPLATES = {
     ],
     bonus: { id: 'extra', name: 'Circuito extra de suelo', g: 'core', rest: 15, roundRest: 60, items: ['flexiones_militares', 'oso_andando', 'plancha_comando'] },
     noSmith: {
-      subtitle: 'Escalera de dominadas y fondos, remo, bíceps y suelo',
+      subtitle: 'Escalera de dominadas y fondos, flexiones y core',
       circuits: [
         { id: 'barra', name: 'Escalera en la barra', g: 'fuerza', ladder: true, rest: 30, roundRest: 90, items: ['dominada_supina_asistida', 'fondos_asistidos'] },
-        { id: 'apoyo', name: 'Remo y bíceps en máquinas', g: 'fuerza', max: 3, rest: 30, roundRest: 60, items: ['remo_polea', 'curl_maquina'] },
-        { id: 'core', name: 'Flexiones y core', g: 'core', rest: 15, roundRest: 45, items: ['flexiones_militares', 'plancha_frontal', 'plancha_lateral', 'dead_bug'] },
+        { id: 'agarre', name: 'Espalda y bíceps en la barra', g: 'fuerza', max: 2, rest: 40, roundRest: 75, items: ['dominada_asistida', 'isometrico_dominada'] }, // 2 rondas: los codos ya llevan la escalera
+        { id: 'core', name: 'Flexiones y core', g: 'core', rest: 15, roundRest: 45, items: ['flexiones_militares', 'angeles_suelo', 'plancha_frontal', 'plancha_lateral'] }, // ángeles: espalda alta, compensa tanto empuje
       ],
       bonus: { id: 'extra', name: 'Circuito extra de suelo', g: 'core', rest: 15, roundRest: 60, items: ['oso_andando', 'plancha_comando', 'escalador_lento'] },
     },
@@ -72,7 +72,7 @@ export const TEMPLATES = {
         { id: 'barra', name: 'Circuito en la barra', g: 'fuerza', rest: 40, roundRest: 75, items: ['dominada_asistida', 'isometrico_dominada'] },
         { id: 'suelo', name: 'Circuito de suelo', g: 'core', rest: 15, roundRest: 60, items: ['flexiones_militares', 'oso_andando', 'plancha_comando', 'plancha_lateral', 'dead_bug'] },
       ],
-      bonus: { id: 'extra', name: 'Remo y bíceps en máquinas', g: 'fuerza', rest: 30, roundRest: 60, items: ['remo_polea', 'curl_maquina'] },
+      bonus: { id: 'extra', name: 'Circuito extra en la barra', g: 'fuerza', rest: 30, roundRest: 75, items: ['fondos_asistidos', 'dominada_supina_asistida'] },
     },
     march: 8,
   },
@@ -83,7 +83,7 @@ export const TEMPLATES = {
       { id: 'suelo', name: 'Circuito de suelo', g: 'core', rest: 15, roundRest: 60, items: ['flexiones_militares', 'escalador_lento', 'dead_bug', 'oso_andando'] },
     ],
     bonus: { id: 'extra', name: 'Circuito extra en el Smith', g: 'fuerza', rest: 20, roundRest: 75, items: ['remo_invertido', 'curl_peso_corporal'] },
-    noSmith: { bonus: { id: 'extra', name: 'Remo y bíceps en máquinas', g: 'fuerza', rest: 30, roundRest: 60, items: ['remo_polea', 'curl_maquina'] } },
+    noSmith: { bonus: { id: 'extra', name: 'Circuito extra de suelo', g: 'core', rest: 15, roundRest: 60, items: ['plancha_alta_toques', 'angeles_suelo', 'plancha_lateral'] } },
     march: 10,
   },
   KT: { // test mensual: máximo con técnica limpia
@@ -100,6 +100,15 @@ export const TEMPLATES = {
       { g: 'core', items: ['plancha_alta_toques', 'plancha_lateral', 'dead_bug', 'oso'] },
       { g: 'calma', items: ['caminar'] },
     ],
+    noSmith: {
+      blocks: [
+        { g: 'warm', items: ['eliptica', 'gato_camello'] },
+        { g: 'core', items: ['bird_dog'] },
+        { g: 'fuerza', items: ['dominada_supina_asistida', 'fondos_asistidos', 'dominada_asistida', 'flexiones_militares', 'isometrico_dominada'] },
+        { g: 'core', items: ['plancha_alta_toques', 'plancha_lateral', 'dead_bug', 'oso'] },
+        { g: 'calma', items: ['caminar'] },
+      ],
+    },
     // con tiempo de sobra: más de lo mismo (nada de máquinas guiadas)
     extras: ['dominada_asistida', 'flexiones_rodillas', 'plancha_frontal', 'angeles_suelo', 'heel_taps'],
   },
@@ -197,7 +206,7 @@ export const hasAlternatives = slot => !!ALTERNATIVES[slot];
 // mode: normal | suave (dolor 3-4) | proteccion (≥5)
 // adj: ajuste del entrenador según días sin entrenar { load, maxSets }. Los recortes no se multiplican: manda el más prudente.
 export function buildSession(tplKey, { phase, settings, mode = 'normal', adj = null, budgetMin = MAX_MIN }) {
-  const tpl = TEMPLATES[mode === 'proteccion' ? 'M' : tplKey];
+  const tpl = tplOf(mode === 'proteccion' ? 'M' : tplKey);
   if (tpl.circuits) return buildMilitary(tplKey, { phase, settings, mode, adj, budgetMin });
   const items = [];
   const used = new Set(), mainZones = new Set();
