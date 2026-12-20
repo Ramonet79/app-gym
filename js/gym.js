@@ -63,14 +63,16 @@ for (const id of ['elev_laterales', 'press_mancuernas', 'remo_mancuerna', 'press
   'encogimientos', 'carry', 'press_suelo_mancuernas']) NEEDS[id] = BENCH;
 export const needsOf = id => NEEDS[id] || MAT; // lo que no aparece arriba se hace en la esterilla
 
-let CFG = {};
-export const setGym = g => { CFG = g?.equip || {}; };
+// off: plantas que no quieres usar (todo lo que haya en ellas queda fuera de las sesiones)
+let CFG = {}, OFF = new Set();
+export const setGym = g => { CFG = g?.equip || {}; OFF = new Set(g?.off || []); };
+export const floorOff = f => OFF.has(f);
 export const equipCfg = k => ({ has: CFG[k]?.has !== false, floor: CFG[k]?.floor || null });
-export const hasEquip = k => CFG[k]?.has !== false;
+export const hasEquip = k => CFG[k]?.has !== false && !(CFG[k]?.floor && OFF.has(CFG[k].floor));
 export const available = id => { const n = needsOf(id); return !n.length || n.some(hasEquip); };
 export const equipOf = id => needsOf(id).find(hasEquip) || null;
 export const floorOf = id => { const k = equipOf(id); return k ? CFG[k]?.floor || null : null; };
-export const floorsInUse = () => FLOOR_ORDER.filter(f => Object.values(CFG).some(v => v.has !== false && v.floor === f));
+export const floorsInUse = () => FLOOR_ORDER.filter(f => !OFF.has(f) && Object.values(CFG).some(v => v.has !== false && v.floor === f));
 export const gymSummary = () => {
   const keys = Object.keys(EQUIPMENT);
   return { total: keys.length, has: keys.filter(hasEquip).length, placed: keys.filter(k => hasEquip(k) && CFG[k]?.floor).length };

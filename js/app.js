@@ -310,7 +310,7 @@ function choiceCard(T) {
   const sp = sessionPlan({ ...T, tpl: p.tpl }, 'fuerza');
   const mil = C.planOf(S.prefs) === 'militar';
   const opts = [
-    { v: 'fuerza', ic: P.TEMPLATES[p.tpl].military ? 'pullup' : 'dumbbell', title: P.TEMPLATES[p.tpl].name, sub: P.TEMPLATES[p.tpl].subtitle, meta: `${Math.round(sp.est / 60)} min`, tag: p.adj.tag },
+    { v: 'fuerza', ic: P.TEMPLATES[p.tpl].military ? 'pullup' : 'dumbbell', title: P.TEMPLATES[p.tpl].name, sub: P.tplOf(p.tpl).subtitle, meta: `${Math.round(sp.est / 60)} min`, tag: p.adj.tag },
     { v: 'spinning', ic: 'bike', title: 'Spinning', sub: p.spin.title, meta: '45 min', tag: null },
   ];
   const recTxt = { fuerza: mil ? 'calistenia militar' : 'fuerza', spinning: 'spinning', movilidad: 'movilidad y core', descanso: 'descansar' }[p.rec];
@@ -382,14 +382,14 @@ function circuitCards(items) {
 // Lo que toca en cada ronda de una estación (en las escaleras cambia de ronda en ronda)
 function stationText(it, s = null) {
   const ex = EXERCISES[it.id], w = it.sets.filter(x => !x.warmup), x = s || w[0], kg = x.kg != null && !ex.bodyweight ? ` · ${P.fmtKg(x.kg)} ${P.kgUnit(ex)}` : '';
-  if (it.test) return ex.kind === 'hold' ? 'aguanta todo lo que puedas (máx. 90 s)' : 'máximas repeticiones';
+  if (it.test) return ex.kind === 'hold' ? 'aguanta todo lo que puedas (máx. 90 s)' : 'máximas repeticiones' + kg;
   if (ex.kind === 'reps' && x.target) return (s ? `${x.target} reps` : `${w.map(y => y.target).join(' · ')} reps`) + kg;
   return P.targetText(it.id, x) + kg;
 }
 
 function strengthCard(T, kind) {
   const { tpl, plan, est } = sessionPlan(T, kind);
-  const t = P.TEMPLATES[tpl];
+  const t = P.tplOf(tpl);
   const blocks = [...new Set(plan.items.map(i => i.g))].map(g => ({ g })).map(b => {
     const its = plan.items.filter(i => i.g === b.g);
     return { g: b.g, sec: its.reduce((a, i) => a + P.estimateItem(i), 0) };
@@ -945,11 +945,11 @@ function militaryPanel() {
   const done = Object.values(S.sessions).filter(s => s.status === 'done' && P.TEMPLATES[s.template]?.military);
   if (!done.length && C.planOf(S.prefs) !== 'militar') return '';
   const bar = (id, pct, txt, goal) => `<button class="mil-row" data-a="openEx" data-id="${id}"><span class="mr-top"><b>${EXERCISES[id].name}</b><em>${txt}</em></span><span class="mr-bar"><i style="width:${Math.round(Math.max(3, Math.min(100, pct)))}%"></i></span><small>${goal}</small></button>`;
-  const assist = ['dominada_supina_asistida', 'fondos_asistidos', 'dominada_negativa'].map(id => {
+  const assist = ['dominada_supina_asistida', 'fondos_asistidos', 'dominada_negativa'].filter(G.available).map(id => {
     const ex = EXERCISES[id], kg = P.getSetting(S.settings, id).kg ?? ex.startKg, from = Math.max(ex.startKg, kg);
     return bar(id, (1 - kg / from) * 100, kg > 0 ? `${P.fmtKg(kg)} kg de ayuda` : 'sin ayuda', kg > 0 ? `Meta: 0 kg. Punto de partida: ${P.fmtKg(from)} kg` : '¡Conseguido!');
   });
-  const lv = ['flexiones_militares', 'flexiones_inclinadas', 'remo_invertido', 'remo_invertido_supino', 'curl_peso_corporal'].map(id => {
+  const lv = ['flexiones_militares', 'flexiones_inclinadas', 'remo_invertido', 'remo_invertido_supino', 'curl_peso_corporal'].filter(G.available).map(id => {
     const ex = EXERCISES[id], l = Math.min(P.getSetting(S.settings, id).level || 0, ex.levels.length - 1);
     return bar(id, (l + 1) / ex.levels.length * 100, `Nivel ${l + 1} de ${ex.levels.length}`, ex.levels[l + 1] ? `Ahora: ${ex.levels[l].name}. Siguiente: ${ex.levels[l + 1].name.toLowerCase()}` : ex.levels[l].name);
   });
@@ -962,10 +962,10 @@ function militaryPanel() {
   </section>`;
 }
 function testTable(tests) {
-  if (!tests.length) return '<p class="small muted">Cuando completes los tres días te propondré el primer test: remos, flexiones y plancha al máximo. Se repite cada 4 semanas.</p>';
+  if (!tests.length) return '<p class="small muted">Cuando completes los tres días te propondré el primer test: tirón (remo o dominada), flexiones y plancha al máximo. Se repite cada 4 semanas.</p>';
   const rows = tests.slice(-4), base = tests[0];
   const cell = (t, k, id, u = '') => `${t[k] ?? '–'}${t[k] != null ? u : ''}${id && (t.lv[id] || 0) !== (base.lv[id] || 0) ? ` <em>niv. ${(t.lv[id] || 0) + 1}</em>` : ''}`;
-  return `<table class="tests"><tr><th></th><th>Remos</th><th>Flexiones</th><th>Plancha</th></tr>${rows.map(t => `<tr><td>${fmtDate(t.date).replace(/^\S+ /, '')}</td><td>${cell(t, 'remo', 'remo_invertido')}</td><td>${cell(t, 'flexiones', 'flexiones_militares')}</td><td>${cell(t, 'plancha', null, ' s')}</td></tr>`).join('')}</table>`;
+  return `<table class="tests"><tr><th></th><th>Tirón</th><th>Flexiones</th><th>Plancha</th></tr>${rows.map(t => `<tr><td>${fmtDate(t.date).replace(/^\S+ /, '')}</td><td>${t.dom ? `${t.dom.reps} dom.<em>${P.fmtKg(t.dom.kg)} kg ayuda</em>` : cell(t, 'remo', 'remo_invertido')}</td><td>${cell(t, 'flexiones', 'flexiones_militares')}</td><td>${cell(t, 'plancha', null, ' s')}</td></tr>`).join('')}</table>`;
 }
 
 function viewHistory() {
@@ -1101,7 +1101,7 @@ const libBody = () => ui.q.trim().length >= 2 ? searchView() : sectionView();
 function libRow(e) {
   const on = ui.pick.includes(e.id), tg = TECHNOGYM[e.id], has = G.available(e.id), f = G.floorOf(e.id);
   const flag = P.getSetting(S.settings, e.id).backFlags >= 2;
-  const meta = !has ? 'No está en tu gimnasio (Perfil → Mi gimnasio)' : [f ? G.FLOORS[f].short : null, tg && !/^Esterilla$/.test(tg.name) ? tg.name : null, e.muscles.slice(0, 2).join(', ')].filter(Boolean).join(' · ');
+  const meta = !has ? 'No la usas (Perfil → Mi gimnasio)' : [f ? G.FLOORS[f].short : null, tg && !/^Esterilla$/.test(tg.name) ? tg.name : null, e.muscles.slice(0, 2).join(', ')].filter(Boolean).join(' · ');
   if (!has) return `<div class="lrow off"><button class="lr-main" data-a="openEx" data-id="${e.id}"><span class="thumb">${artSVG(e.art, 1)}</span><span class="lr-txt"><b>${e.name}</b><small>${meta}</small></span></button></div>`;
   return `<div class="lrow ${on ? 'on' : ''}">
     <button class="lr-main" data-a="openEx" data-id="${e.id}"><span class="thumb">${artSVG(e.art, 1)}</span><span class="lr-txt"><b>${e.name}</b><small>${esc(meta)}</small>${flag ? '<em>Te ha molestado la espalda</em>' : ''}</span></button>
@@ -1149,7 +1149,7 @@ function searchView() {
     const z = zoneOf(ids[0]);
     ids.forEach(id => shown.add(id));
     return `<section class="mach z-${z}">
-      <div class="m-head">${icon('pin')}<div><b>${m.name}</b><small>${ids.some(id => G.available(id)) ? (m.cardio ? 'Cardio' : ids.length + (ids.length === 1 ? ' ejercicio' : ' ejercicios')) + ' · ' + placeName(ids.find(id => G.available(id))) : 'Marcada como que no la tienes (Perfil → Mi gimnasio)'}</small></div></div>
+      <div class="m-head">${icon('pin')}<div><b>${m.name}</b><small>${ids.some(id => G.available(id)) ? (m.cardio ? 'Cardio' : ids.length + (ids.length === 1 ? ' ejercicio' : ' ejercicios')) + ' · ' + placeName(ids.find(id => G.available(id))) : 'Marcada como que no la usas (Perfil → Mi gimnasio)'}</small></div></div>
       <div class="lrows">${ids.slice(0, 8).map(id => libRow(EXERCISES[id])).join('')}</div>
       ${ids.length > 8 ? `<p class="small muted">Y ${ids.length - 8} más en la sección ${LB.SECTIONS.find(x => x.z === z)?.name || ''}.</p>` : ''}
       ${m.cardio || !ids.some(id => G.available(id)) ? '' : `<button class="btn primary gen" data-a="machRoutine" data-m="${esc(m.name)}">${icon('spark')} Generar rutina con ${m.zone ? 'esta zona' : 'esta máquina'}</button>`}
@@ -1309,12 +1309,13 @@ function viewGym() {
   return `<main class="page gym">
     <header class="r-top"><button class="icon-btn" data-a="gymClose" aria-label="Volver">${icon('back')}</button><span class="block-chip">Perfil</span><span></span></header>
     <h1>Mi gimnasio</h1>
-    <p class="muted">Marca las máquinas que hay y la planta de cada una. Ordeno cada sesión por plantas y zonas, y si una máquina no está, la cambio por la alternativa más parecida.</p>
-    <div class="gym-sum">${G.FLOOR_ORDER.map(f => `<span><b>${count(f)}</b>${G.FLOORS[f].name}</span>`).join('')}<span class="${none ? 'warn' : ''}"><b>${none}</b>Sin planta</span><span><b>${off}</b>No las hay</span></div>
+    <p class="muted">Deja marcadas las máquinas que usas y di en qué planta están. Las que desmarques no salen en tus sesiones: las cambio por la alternativa más parecida.</p>
+    <section class="card"><p class="eyebrow">Plantas por las que te mueves</p><div class="seg-pick">${G.FLOOR_ORDER.map(f => `<button class="${G.floorOff(f) ? '' : 'on'}" data-a="gymFloorUse" data-v="${f}">${G.FLOORS[f].short}</button>`).join('')}</div><p class="small muted">Si apagas una planta, dejo fuera todo lo que hayas situado en ella.</p></section>
+    <div class="gym-sum">${G.FLOOR_ORDER.map(f => `<span><b>${count(f)}</b>${G.FLOORS[f].name}</span>`).join('')}<span class="${none ? 'warn' : ''}"><b>${none}</b>Sin planta</span><span><b>${off}</b>No las uso</span></div>
     ${G.EQUIP_CATS.map((c, ci) => `<section class="card gym-cat">
       <div class="gc-head"><p class="eyebrow">${c.name}</p><div class="gc-all"><small>Todas en</small>${G.FLOOR_ORDER.map(f => `<button data-a="gymFloorAll" data-c="${ci}" data-v="${f}">${G.FLOORS[f].short}</button>`).join('')}</div></div>
-      ${c.keys.map(k => { const q = G.EQUIPMENT[k], cfg = G.equipCfg(k); return `<div class="gym-row ${cfg.has ? '' : 'off'}">
-        <label class="gr-has"><input type="checkbox" data-a="gymHas" data-k="${k}" ${cfg.has ? 'checked' : ''}><span><b>${q.name}</b><small>${q.what}${cfg.has ? '' : ' · no la hay'}</small></span></label>
+      ${c.keys.map(k => { const q = G.EQUIPMENT[k], cfg = G.equipCfg(k); return `<div class="gym-row ${G.hasEquip(k) ? '' : 'off'}">
+        <label class="gr-has"><input type="checkbox" data-a="gymHas" data-k="${k}" ${cfg.has ? 'checked' : ''}><span><b>${q.name}</b><small>${q.what}${!cfg.has ? ' · no la uso' : G.hasEquip(k) ? '' : ' · en una planta que no usas'}</small></span></label>
         <div class="seg-pick gr-floor">${G.FLOOR_ORDER.map(f => `<button class="${cfg.floor === f ? 'on' : ''}" data-a="gymFloor" data-k="${k}" data-v="${f}" ${cfg.has ? '' : 'disabled'}>${G.FLOORS[f].short}</button>`).join('')}</div>
       </div>`; }).join('')}
     </section>`).join('')}
@@ -1379,7 +1380,7 @@ function viewProfile() {
     <p>Para y consulta con tu médico si notas dolor que baja por la pierna, hormigueo, pérdida de fuerza o dolor que empeora durante la sesión. La app no sustituye a tu médico ni a tu fisioterapeuta.</p>
   </section>
   <button class="btn ghost sm" data-a="export">Exportar mis datos (JSON)</button>
-  <p class="muted small center ver">App Gym · v1.9</p>`;
+  <p class="muted small center ver">App Gym · v1.9.1</p>`;
 }
 
 function weekPrefsCard() {
@@ -1530,7 +1531,7 @@ function viewSheet() {
       const later = A.items.some((x, k) => k > A.idx && x.status === 'todo');
       body = `<h2>${EXERCISES[it.id].name}</h2>
       ${later ? `<button class="btn xl" data-a="busy">${icon('clock')} Está ocupada: lo hago después</button>` : '<p class="muted small">Es el último ejercicio: si la máquina está ocupada, cámbialo por otro.</p>'}
-      ${eq && eq !== 'esterilla' ? `<button class="btn" data-a="noHay" data-k="${eq}">${icon('x')} No hay ${esc(G.EQUIPMENT[eq].name)} en mi gimnasio (o no la encuentro)</button>` : ''}
+      ${eq && eq !== 'esterilla' ? `<button class="btn" data-a="noHay" data-k="${eq}">${icon('x')} No uso ${esc(G.EQUIPMENT[eq].name)}: no la hay o está en otra planta</button>` : ''}
       ${opts.length ? `<p class="eyebrow sw-title">O cámbialo por</p>
       <div class="swaps">${opts.slice(0, 8).map(id => swapBtn(id, 'swapTo', [placeKey(id) === pNow ? 'Aquí mismo' : placeShort(id), id === slot ? 'el de base' : EXERCISES[id].swapOnly ? 'con tu peso' : ''].filter(Boolean).join(' · '))).join('')}</div>
       <label class="toggle"><input type="checkbox" id="pinSwap"><span>Usar siempre el que elija (no rotar)</span></label>`
@@ -1706,7 +1707,7 @@ const actions = {
       else { it.status = it.circ && it.sets.some(s => s.done && !s.warmup) ? 'todo' : 'skipped'; it.sets = it.sets.filter(s => s.done); }
     }
     A.idx = A.items.indexOf(target); A.rest = null; A.guided = null; ui.sheet = null; save();
-    toast(`Apuntado. ${n ? `He cambiado ${n} ${n > 1 ? 'ejercicios' : 'ejercicio'} por otros que sí puedes hacer.` : ''} Si aparece, actívala en Perfil → Mi gimnasio.`);
+    toast(`Apuntado. ${n ? `He cambiado ${n} ${n > 1 ? 'ejercicios' : 'ejercicio'} por otros que sí puedes hacer.` : ''} Para volver a usarla: Perfil → Mi gimnasio.`);
     unstick(); scrollTo(0, 0);
   },
   pin: d => { updateSetting(d.slot, { swapTo: d.id }); save(); toast('Fijado: la app usará siempre este'); render(); },
@@ -1825,6 +1826,12 @@ const actions = {
   gymClose: () => { ui.gymCfg = false; render(); scrollTo(0, 0); },
   gymHas: (d, el) => { setEquip(d.k, { has: el.checked }); render(); },
   gymFloor: d => { setEquip(d.k, { floor: G.equipCfg(d.k).floor === d.v ? null : d.v }); render(); },
+  gymFloorUse: d => {
+    const off = new Set(S.prefs.gym?.off || []);
+    if (off.has(d.v)) off.delete(d.v); else if (off.size >= G.FLOOR_ORDER.length - 1) { toast('Deja al menos una planta'); return; } else off.add(d.v);
+    S.prefs.gym = { ...(S.prefs.gym || {}), off: [...off] };
+    G.setGym(S.prefs.gym); save(); enqueue('profile', 'me'); render();
+  },
   gymFloorAll: d => { for (const k of G.EQUIP_CATS[+d.c].keys) if (G.hasEquip(k)) setEquip(k, { floor: d.v }); render(); toast(`${G.EQUIP_CATS[+d.c].name}: ${G.FLOORS[d.v].name.toLowerCase()}`); },
   qClear: () => { ui.q = ''; render(); app.querySelector('[data-live="q"]')?.focus(); },
   pick: d => {

@@ -1,6 +1,6 @@
 // Programa: plantillas, calendario semanal, fases, construcción de sesión y progresión.
 import { EXERCISES, ALTERNATIVES, MAIN_LIFTS, SLOT_OF, optionsFor, zoneOf } from './exercises.js';
-import { available, floorOf, floorIdx } from './gym.js';
+import { available, hasEquip, floorOf, floorIdx } from './gym.js';
 
 export const MAX_MIN = 45;
 
@@ -50,6 +50,15 @@ export const TEMPLATES = {
       { id: 'core', name: 'Core', g: 'core', rest: 10, roundRest: 40, items: ['plancha_frontal', 'plancha_lateral', 'dead_bug'] },
     ],
     bonus: { id: 'extra', name: 'Circuito extra de suelo', g: 'core', rest: 15, roundRest: 60, items: ['flexiones_militares', 'oso_andando', 'plancha_comando'] },
+    noSmith: {
+      subtitle: 'Escalera de dominadas y fondos, remo, bíceps y suelo',
+      circuits: [
+        { id: 'barra', name: 'Escalera en la barra', g: 'fuerza', ladder: true, rest: 30, roundRest: 90, items: ['dominada_supina_asistida', 'fondos_asistidos'] },
+        { id: 'apoyo', name: 'Remo y bíceps en máquinas', g: 'fuerza', max: 3, rest: 30, roundRest: 60, items: ['remo_polea', 'curl_maquina'] },
+        { id: 'core', name: 'Flexiones y core', g: 'core', rest: 15, roundRest: 45, items: ['flexiones_militares', 'plancha_frontal', 'plancha_lateral', 'dead_bug'] },
+      ],
+      bonus: { id: 'extra', name: 'Circuito extra de suelo', g: 'core', rest: 15, roundRest: 60, items: ['oso_andando', 'plancha_comando', 'escalador_lento'] },
+    },
   },
   K2: {
     name: 'Militar 2 · Circuito', short: 'Circuito', subtitle: 'Rondas sin parar: espalda, bíceps, pecho y core', military: true,
@@ -58,6 +67,13 @@ export const TEMPLATES = {
       { id: 'suelo', name: 'Circuito de suelo', g: 'core', rest: 15, roundRest: 60, items: ['oso_andando', 'plancha_comando', 'plancha_lateral', 'dead_bug'] },
     ],
     bonus: { id: 'extra', name: 'Circuito extra en la barra', g: 'fuerza', rest: 30, roundRest: 75, items: ['dominada_asistida', 'fondos_asistidos'] },
+    noSmith: {
+      circuits: [
+        { id: 'barra', name: 'Circuito en la barra', g: 'fuerza', rest: 40, roundRest: 75, items: ['dominada_asistida', 'isometrico_dominada'] },
+        { id: 'suelo', name: 'Circuito de suelo', g: 'core', rest: 15, roundRest: 60, items: ['flexiones_militares', 'oso_andando', 'plancha_comando', 'plancha_lateral', 'dead_bug'] },
+      ],
+      bonus: { id: 'extra', name: 'Remo y bíceps en máquinas', g: 'fuerza', rest: 30, roundRest: 60, items: ['remo_polea', 'curl_maquina'] },
+    },
     march: 8,
   },
   K3: {
@@ -67,11 +83,13 @@ export const TEMPLATES = {
       { id: 'suelo', name: 'Circuito de suelo', g: 'core', rest: 15, roundRest: 60, items: ['flexiones_militares', 'escalador_lento', 'dead_bug', 'oso_andando'] },
     ],
     bonus: { id: 'extra', name: 'Circuito extra en el Smith', g: 'fuerza', rest: 20, roundRest: 75, items: ['remo_invertido', 'curl_peso_corporal'] },
+    noSmith: { bonus: { id: 'extra', name: 'Remo y bíceps en máquinas', g: 'fuerza', rest: 30, roundRest: 60, items: ['remo_polea', 'curl_maquina'] } },
     march: 10,
   },
   KT: { // test mensual: máximo con técnica limpia
     name: 'Test militar', short: 'Test', subtitle: 'Tres pruebas para medir tu progreso', military: true, test: true,
     circuits: [{ id: 'test', name: 'Test', g: 'fuerza', rest: 180, roundRest: 180, items: ['remo_invertido', 'flexiones_militares', 'plancha_frontal'] }],
+    noSmith: { circuits: [{ id: 'test', name: 'Test', g: 'fuerza', rest: 180, roundRest: 180, items: ['dominada_supina_asistida', 'flexiones_militares', 'plancha_frontal'] }] },
   },
   K: { // calistenia: tu peso con asistencia o con la altura de la barra del Smith
     name: 'Calistenia clásica', short: 'Clásica', subtitle: 'Espalda, pecho, bíceps y core con tu peso',
@@ -94,6 +112,9 @@ export const TEMPLATES = {
     blocks: [{ g: 'core', items: ['bird_dog', 'curl_up', 'plancha_lateral'] }],
   },
 };
+
+// Plantilla con lo que hay: si no usas la Smith, los días militares cambian a circuitos de barra, máquinas y suelo.
+export const tplOf = k => { const t = TEMPLATES[k]; return t?.noSmith && !hasEquip('multipower') ? { ...t, ...t.noSmith } : t; };
 
 // getDay(): 0 domingo … 6 sábado
 export const DAY_NAMES = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
@@ -128,7 +149,8 @@ export function militaryTests(sessions, sets) {
   const logs = Object.values(sets);
   return militaryDone(sessions).filter(s => s.template === 'KT').map(s => {
     const best = (id, k) => Math.max(0, ...logs.filter(l => l.sessionId === s.id && l.exId === id && !l.warmup).map(l => l[k] || 0)) || null;
-    return { date: s.date, remo: best('remo_invertido', 'reps'), flexiones: best('flexiones_militares', 'reps'), plancha: best('plancha_frontal', 'secs'), lv: Object.fromEntries((s.summary?.items || []).map(i => [i.id, i.lvl ?? 0])) };
+    const dom = logs.find(l => l.sessionId === s.id && l.exId === 'dominada_supina_asistida' && !l.warmup);
+    return { date: s.date, remo: best('remo_invertido', 'reps'), dom: dom ? { reps: dom.reps, kg: dom.kg } : null, flexiones: best('flexiones_militares', 'reps'), plancha: best('plancha_frontal', 'secs'), lv: Object.fromEntries((s.summary?.items || []).map(i => [i.id, i.lvl ?? 0])) };
   });
 }
 // Toca test: cada 4 semanas, y solo tras haber completado los 3 días al menos una vez (nunca en frío)
@@ -221,7 +243,7 @@ export function applyLadder(it, from = 0) { // peldaños: bajo, medio, alto y vu
   it.sets.filter(s => !s.warmup).forEach((s, i) => { s.reps = s.target = steps[(i + from) % 3]; });
 }
 function circuitItems(tplKey, { phase, settings, mode, adj }, rounds) {
-  const tpl = TEMPLATES[tplKey], used = new Set(), out = [];
+  const tpl = tplOf(tplKey), used = new Set(), out = [];
   const list = rounds.only ? tpl.circuits.slice(0, 1) : [...tpl.circuits]; // con 15-20 minutos, solo el circuito principal
   if (rounds.bonus && tpl.bonus) list.splice(tpl.bonus.g === 'core' ? list.length : list.findIndex(c => c.g === 'core'), 0, tpl.bonus);
   for (const c of list) {
@@ -249,7 +271,7 @@ function circuitItems(tplKey, { phase, settings, mode, adj }, rounds) {
   return out.filter(m => m.length);
 }
 export function buildMilitary(tplKey, { phase, settings, mode = 'normal', adj = null, budgetMin = MAX_MIN }) {
-  const tpl = TEMPLATES[tplKey], ctx = { phase, settings, mode, adj }, lim = (budgetMin - 1) * 60;
+  const tpl = tplOf(tplKey), ctx = { phase, settings, mode, adj }, lim = (budgetMin - 1) * 60;
   const cap = Math.min(phase.key === 'build' ? (phase.week >= 6 ? 5 : 4) : phase.key === 'adapt' ? 3 : 2, mode === 'suave' || adj?.maxSets ? 2 : 5);
   const item = (id, g, extra) => ({ ...buildItem(id, { g, ...ctx }), ...extra });
   const make = ({ main, core, march, short, bonus, only }) => {
