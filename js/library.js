@@ -22,14 +22,14 @@ export const MACHINES = [
   { name: 'Low Row', also: 'remo sentado con apoyo row', ids: ['remo_pecho'] },
   { name: 'Lat Machine', also: 'jalon lat pulldown polea alta dorsal', ids: ['jalon', 'jalon_neutro', 'pullover_polea'] },
   { name: 'Vertical Traction', also: 'jalon agarre neutro paralelo traccion vertical', ids: ['jalon_neutro'] },
-  { name: 'Kneeling Easy Chin Dip', also: 'dominadas asistidas chin dip fondos asistidos dominada', ids: ['dominada_asistida'] },
+  { name: 'Kneeling Easy Chin Dip', also: 'dominadas asistidas chin dip fondos asistidos dominada', ids: ['dominada_asistida', 'dominada_supina_asistida', 'fondos_asistidos', 'dominada_negativa', 'isometrico_dominada'] },
   { name: 'Shoulder Press', also: 'press de hombro press militar sentado', ids: ['press_hombro'] },
   { name: 'Delts Machine', also: 'lateral raise elevaciones laterales hombro deltoides', ids: ['laterales_maquina'] },
   { name: 'Arm Curl', also: 'curl biceps scott predicador', ids: ['curl_maquina'] },
   { name: 'Arm Extension', also: 'triceps extension fondos maquina', ids: ['triceps_maquina'] },
   { name: 'Low Pulley', also: 'polea baja remo en polea seated row', ids: ['remo_polea', 'remo_polea_unilateral'] },
   { name: 'Crossover', also: 'cruce de poleas poleas cable cross over dual adjustable pulley ftp polea', ids: ['cruce_poleas', 'cruce_poleas_bajo', 'pajaros_polea', 'face_pull', 'triceps_polea', 'triceps_unilateral', 'curl_polea', 'curl_martillo_polea', 'laterales_polea', 'rotacion_externa_polea', 'pallof', 'pallof_rodillas'] },
-  { name: 'Multipower', also: 'smith maquina guiada barra guiada', ids: ['remo_invertido', 'flexiones_inclinadas'] },
+  { name: 'Multipower', also: 'smith maquina guiada barra guiada', ids: ['remo_invertido', 'remo_invertido_supino', 'flexiones_inclinadas', 'curl_peso_corporal'] },
   { name: 'Bancos y mancuernas', also: 'banco plano inclinado regulable mancuerna mancuernas peso libre dumbbell', ids: ['press_mancuernas', 'press_inclinado_mancuernas', 'aperturas_mancuernas', 'remo_mancuerna', 'remo_banco_inclinado', 'press_hombro_mancuernas', 'elev_laterales', 'y_inclinado', 'curl_mancuernas_inclinado', 'curl_martillo_sentado', 'triceps_tumbado', 'patada_triceps', 'encogimientos', 'press_suelo_mancuernas'], zone: 'libre' },
   { name: 'Esterilla', also: 'suelo colchoneta mat peso corporal funcional', ids: inSection('suelo').map(e => e.id), zone: 'suelo' },
   { name: 'Synchro / Vario', also: 'eliptica cardio', ids: ['eliptica'], cardio: true },
@@ -50,7 +50,9 @@ export const NOT_FOR_YOU = [
 // ───── buscador ─────
 const fold = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const stem = w => w.length > 4 && w.endsWith('es') ? w.slice(0, -2) : w.length > 3 && w.endsWith('s') ? w.slice(0, -1) : w;
-const textOf = e => fold([e.name, e.machine, TECHNOGYM[e.id]?.name, TECHNOGYM[e.id]?.what, ...e.muscles, ...areasOf(e.id).map(a => AREAS[a].name + ' ' + AREAS[a].kw)].join(' '));
+const CALIS = new Set(['dominada_supina_asistida', 'dominada_asistida', 'dominada_negativa', 'isometrico_dominada', 'fondos_asistidos', 'remo_invertido', 'remo_invertido_supino', 'flexiones_inclinadas',
+  'flexiones_rodillas', 'flexiones_militares', 'curl_peso_corporal', 'plancha_frontal', 'plancha_lateral', 'plancha_alta_toques', 'plancha_comando', 'escalador_lento', 'oso', 'oso_andando', 'dead_bug']);
+const textOf = e => fold([e.name, CALIS.has(e.id) ? 'calistenia militar' : '', e.machine, TECHNOGYM[e.id]?.name, TECHNOGYM[e.id]?.what, ...e.muscles, ...areasOf(e.id).map(a => AREAS[a].name + ' ' + AREAS[a].kw)].join(' '));
 export function search(q) {
   const words = fold(q).split(/[^a-z0-9ñ]+/).filter(w => w.length >= 2).map(stem);
   if (!words.length) return null;

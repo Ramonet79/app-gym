@@ -628,3 +628,50 @@ p { margin: 6px 0; }
 .gr-floor button { min-height: 36px; font-size: 13.5px; }
 .gr-floor button:disabled { opacity: .35; }
 .gym-row.off b { color: var(--muted); }
+
+/* ───── v1.9 · Calistenia militar: circuitos, rondas y progreso ───── */
+.tpl-pick { margin: 10px -16px 4px; }
+.tpl-pick .achip i { color: var(--c-fuerza); font-weight: 700; }
+.tpl-pick .achip.on i { color: var(--accent-ink); }
+.circ-card { margin: 12px 0 0; padding: 12px; border-radius: 16px; background: var(--surface2); border: 1px solid var(--line); border-left: 4px solid var(--z, var(--accent)); text-align: left; }
+.cc-head b { display: block; font-size: 16px; }
+.cc-head small { font-size: 12.5px; color: var(--muted); }
+.cc-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 0 0; text-align: left; }
+.cc-row .thumb { flex: none; width: 66px; aspect-ratio: 5 / 4; border-radius: 10px; background: #10141b; overflow: hidden; display: grid; place-items: center; }
+.cc-row .thumb svg { width: 100%; height: 100%; }
+.cc-row > span:last-child { min-width: 0; }
+.cc-row b { display: block; font-size: 14.5px; line-height: 1.25; }
+.cc-row small { font-size: 12.5px; color: var(--muted); }
+.circ-bar { margin: 0 0 12px; padding: 10px 12px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+.cb-top { display: flex; align-items: center; justify-content: space-between; }
+.cb-top b { font-size: 18px; }
+.cb-top b small { font-size: 13.5px; color: var(--muted); font-weight: 600; }
+.cb-top span { display: flex; gap: 5px; }
+.cb-top i { width: 22px; height: 7px; border-radius: 4px; background: var(--surface2); }
+.cb-top i.ok { background: var(--c-core); }
+.cb-top i.cur { background: var(--accent); }
+.cb-st { display: flex; gap: 6px; margin-top: 8px; }
+.cb-st > span { flex: 1; min-width: 0; padding: 4px; border-radius: 10px; border: 1.5px solid transparent; opacity: .55; text-align: center; }
+.cb-st > span.cur { opacity: 1; border-color: var(--accent); background: var(--surface2); }
+.cb-st > span.ok { opacity: .9; border-color: rgba(61, 214, 198, .45); }
+.cb-st svg { width: 100%; height: 38px; display: block; }
+.cb-st small { display: block; font-size: 11px; line-height: 1.15; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.cb-st .cur small { color: var(--text); }
+.back-list .toggle.back { margin-bottom: 6px; padding: 10px 12px; }
+.spin-steps { list-style: none; margin: 12px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.spin-steps li { display: flex; gap: 12px; align-items: baseline; padding: 9px 12px; border-radius: 12px; background: var(--surface2); }
+.spin-steps b { flex: none; width: 38px; color: var(--c-cardio); }
+.spin-steps span { font-size: 14.5px; }
+.mil h4 { margin: 18px 0 8px; font-size: 15px; }
+.mil-row { display: block; width: 100%; padding: 8px 0; text-align: left; }
+.mr-top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.mr-top b { font-size: 14.5px; }
+.mr-top em { flex: none; font-style: normal; font-size: 13px; font-weight: 700; color: var(--c-fuerza); }
+.mr-bar { display: block; height: 8px; margin: 6px 0 4px; border-radius: 5px; background: var(--surface2); overflow: hidden; }
+.mr-bar i { display: block; height: 100%; border-radius: 5px; background: var(--c-fuerza); }
+.mil-row small { font-size: 12.5px; color: var(--muted); }
+.tests { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tests th { font-size: 12.5px; color: var(--muted); font-weight: 600; text-align: right; padding: 4px; }
+.tests td { padding: 7px 4px; border-top: 1px solid var(--line); text-align: right; font-weight: 650; }
+.tests td:first-child { text-align: left; font-weight: 500; color: var(--muted); }
+.tests em { display: block; font-style: normal; font-size: 11.5px; font-weight: 500; color: var(--muted); }

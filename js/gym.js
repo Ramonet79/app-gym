@@ -51,10 +51,10 @@ const NEEDS = {
   press_pecho: ['chest_press'], press_pecho_unilateral: ['chest_press'], press_inclinado: ['incline_chest_press'],
   pec_deck: ['pectoral'], pajaros_maquina: ['upper_back', 'pectoral'], press_hombro: ['shoulder_press'], laterales_maquina: ['delts'],
   remo_pecho: ['low_row'], jalon: ['lat_machine'], jalon_neutro: ['vertical_traction', 'lat_machine'],
-  dominada_asistida: ['chin_dip'], dominada_supina_asistida: ['chin_dip'], fondos_asistidos: ['chin_dip'], isometrico_dominada: ['chin_dip'],
+  dominada_asistida: ['chin_dip'], dominada_supina_asistida: ['chin_dip'], fondos_asistidos: ['chin_dip'], isometrico_dominada: ['chin_dip'], dominada_negativa: ['chin_dip'],
   curl_maquina: ['arm_curl'], triceps_maquina: ['arm_extension'],
   remo_polea: ['low_pulley', 'crossover'], remo_polea_unilateral: ['low_pulley', 'crossover'], pullover_polea: ['crossover', 'lat_machine'],
-  remo_invertido: ['multipower'], curl_peso_corporal: ['multipower'], flexiones_inclinadas: ['multipower', 'bancos'],
+  marcha_cinta: ['run'], remo_invertido_supino: ['multipower'], remo_invertido: ['multipower'], curl_peso_corporal: ['multipower'], flexiones_inclinadas: ['multipower', 'bancos'],
 };
 for (const id of ['pallof', 'pallof_rodillas', 'face_pull', 'triceps_polea', 'triceps_unilateral', 'curl_polea', 'curl_martillo_polea', 'laterales_polea',
   'rotacion_externa_polea', 'cruce_poleas', 'cruce_poleas_bajo', 'pajaros_polea']) NEEDS[id] = CABLE;

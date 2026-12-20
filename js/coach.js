@@ -1,6 +1,6 @@
 // Entrenador: decide qué conviene hoy y cómo ajustar la sesión a partir del histórico real.
 // Es una función pura del histórico: sin calendario fijo, se adapta a los días que realmente vas.
-import { iso, parseISO, mondayOf, nextStrengthTemplate } from './program.js';
+import { iso, parseISO, mondayOf, nextStrengthTemplate, nextMilitary } from './program.js';
 
 export const DEFAULT_TARGETS = { fuerza: 3, spinning: 2 };
 export const DEFAULT_GYM_DAYS = [1, 2, 3, 4, 5]; // lunes a viernes
@@ -10,6 +10,7 @@ export const daysBetween = (a, b) => Math.round((parseISO(b) - parseISO(a)) / DA
 const weekKey = d => iso(mondayOf(parseISO(d)));
 const addDays = (d, n) => { const x = parseISO(d); x.setDate(x.getDate() + n); return iso(x); };
 
+export const planOf = prefs => prefs?.plan === 'maquinas' ? 'maquinas' : 'militar'; // plan de fuerza: calistenia militar (3 días en rotación) o máquinas A/B/C
 export const targetsOf = prefs => ({ ...DEFAULT_TARGETS, ...(prefs?.targets || {}) });
 export const gymDaysOf = prefs => (Array.isArray(prefs?.gymDays) && prefs.gymDays.length ? prefs.gymDays : DEFAULT_GYM_DAYS);
 
@@ -113,7 +114,7 @@ export function planToday({ sessions, profile, prefs, today, checkin = null }) {
   const legs = ca.legs === 'si';
   const lowReady = (ca.energy != null && ca.energy <= 2) || (ca.sleep === '<6' && (ca.soreness ?? 0) >= 4) || ca.back === 'peor';
   if (lowReady && adj.key === 'normal') adj = { key: 'ready', load: 0.9, maxSets: 2, hold: true, tag: 'Recuperación', note: 'Tu última revisión indica poca recuperación (energía, sueño, agujetas o espalda). Esta semana, 2 series y −10 %: se progresa mejor descansado.' };
-  const tpl = nextStrengthTemplate(sessions);
+  const tpl = planOf(prefs) === 'militar' ? nextMilitary(sessions) : nextStrengthTemplate(sessions);
   const age = profile?.birthYear ? parseISO(today).getFullYear() - profile.birthYear : null;
 
   let rec, why = [];
@@ -155,7 +156,7 @@ export function planToday({ sessions, profile, prefs, today, checkin = null }) {
 }
 
 // ───── previsión del resto de la semana (si sigues las recomendaciones) ─────
-export function projectWeek({ sessions, profile, prefs, today, todayChoice }) {
+export function projectWeek({ sessions, profile, prefs, today, todayChoice, todayTpl = null }) {
   const gymDays = gymDaysOf(prefs);
   const sim = { ...sessions };
   const out = {};
@@ -164,9 +165,9 @@ export function projectWeek({ sessions, profile, prefs, today, todayChoice }) {
   const p0 = planToday({ sessions: sim, profile, prefs, today });
   const hasToday = Object.values(sessions).some(s => s.status === 'done' && s.date === today && s.type !== 'core');
   if (!hasToday) {
-    const t0 = todayChoice || p0.rec, t = t0 === 'calistenia' ? 'fuerza' : t0; // la calistenia cuenta como día de fuerza
+    const t = todayChoice || p0.rec;
     out[today] = t;
-    if (t === 'fuerza' || t === 'spinning' || t === 'movilidad') add(today, t, t === 'fuerza' ? (t0 === 'calistenia' ? 'K' : p0.tpl) : null);
+    if (t === 'fuerza' || t === 'spinning' || t === 'movilidad') add(today, t, t === 'fuerza' ? (todayTpl || p0.tpl) : null);
   }
   const sunday = addDays(weekKey(today), 6);
   for (let d = addDays(today, 1); d <= sunday; d = addDays(d, 1)) {

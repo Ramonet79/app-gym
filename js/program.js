@@ -40,8 +40,41 @@ export const TEMPLATES = {
       { g: 'calma', items: ['caminar'] },
     ],
   },
+  // ── Calistenia militar: 3 días en rotación. Cada circuito se hace entero en un mismo sitio, para no dar vueltas por el gimnasio.
+  // ladder: escalera de repeticiones (baja-media-alta y vuelta a empezar). rest: entre estaciones · roundRest: entre rondas.
+  K1: {
+    name: 'Militar 1 · Fuerza', short: 'Fuerza', subtitle: 'Escaleras de dominadas, fondos, remo y flexiones', military: true,
+    circuits: [
+      { id: 'barra', name: 'Escalera en la barra', g: 'fuerza', ladder: true, rest: 30, roundRest: 90, items: ['dominada_supina_asistida', 'fondos_asistidos'] },
+      { id: 'smith', name: 'Escalera en el Smith', g: 'fuerza', ladder: true, rest: 20, roundRest: 75, items: ['remo_invertido', 'flexiones_inclinadas', 'curl_peso_corporal'] },
+      { id: 'core', name: 'Core', g: 'core', rest: 10, roundRest: 40, items: ['plancha_frontal', 'plancha_lateral', 'dead_bug'] },
+    ],
+    bonus: { id: 'extra', name: 'Circuito extra de suelo', g: 'core', rest: 15, roundRest: 60, items: ['flexiones_militares', 'oso_andando', 'plancha_comando'] },
+  },
+  K2: {
+    name: 'Militar 2 · Circuito', short: 'Circuito', subtitle: 'Rondas sin parar: espalda, bíceps, pecho y core', military: true,
+    circuits: [
+      { id: 'smith', name: 'Circuito en el Smith', g: 'fuerza', rest: 15, roundRest: 75, items: ['remo_invertido_supino', 'flexiones_inclinadas', 'curl_peso_corporal'] },
+      { id: 'suelo', name: 'Circuito de suelo', g: 'core', rest: 15, roundRest: 60, items: ['oso_andando', 'plancha_comando', 'plancha_lateral', 'dead_bug'] },
+    ],
+    bonus: { id: 'extra', name: 'Circuito extra en la barra', g: 'fuerza', rest: 30, roundRest: 75, items: ['dominada_asistida', 'fondos_asistidos'] },
+    march: 8,
+  },
+  K3: {
+    name: 'Militar 3 · Resistencia', short: 'Resistencia', subtitle: 'Dominadas negativas, suelo y marcha en cinta', military: true,
+    circuits: [
+      { id: 'barra', name: 'Circuito en la barra', g: 'fuerza', max: 3, rest: 30, roundRest: 75, items: ['dominada_negativa', 'fondos_asistidos', 'isometrico_dominada'] }, // frenar la bajada da muchas agujetas: 3 rondas como mucho
+      { id: 'suelo', name: 'Circuito de suelo', g: 'core', rest: 15, roundRest: 60, items: ['flexiones_militares', 'escalador_lento', 'dead_bug', 'oso_andando'] },
+    ],
+    bonus: { id: 'extra', name: 'Circuito extra en el Smith', g: 'fuerza', rest: 20, roundRest: 75, items: ['remo_invertido', 'curl_peso_corporal'] },
+    march: 10,
+  },
+  KT: { // test mensual: máximo con técnica limpia
+    name: 'Test militar', short: 'Test', subtitle: 'Tres pruebas para medir tu progreso', military: true, test: true,
+    circuits: [{ id: 'test', name: 'Test', g: 'fuerza', rest: 180, roundRest: 180, items: ['remo_invertido', 'flexiones_militares', 'plancha_frontal'] }],
+  },
   K: { // calistenia: tu peso con asistencia o con la altura de la barra del Smith
-    name: 'Calistenia', subtitle: 'Espalda, pecho, bíceps y core con tu peso',
+    name: 'Calistenia clásica', short: 'Clásica', subtitle: 'Espalda, pecho, bíceps y core con tu peso',
     blocks: [
       { g: 'warm', items: ['eliptica', 'gato_camello'] },
       { g: 'core', items: ['bird_dog'] },
@@ -82,6 +115,29 @@ export function nextStrengthTemplate(sessions) {
   return last === 'A' ? 'B' : last === 'B' ? 'C' : 'A';
 }
 
+// ───── calistenia militar ─────
+export const MILITARY = ['K1', 'K2', 'K3'];
+const militaryDone = sessions => Object.values(sessions).filter(s => s.status === 'done' && s.type === 'fuerza' && TEMPLATES[s.template]?.military)
+  .sort((a, b) => (a.startedAt || '').localeCompare(b.startedAt || ''));
+export function nextMilitary(sessions) {
+  const last = militaryDone(sessions).filter(s => MILITARY.includes(s.template)).at(-1)?.template;
+  return MILITARY[(MILITARY.indexOf(last) + 1) % 3];
+}
+// Resultados de los tests: [{ date, remo, flexiones, plancha, lv }]
+export function militaryTests(sessions, sets) {
+  const logs = Object.values(sets);
+  return militaryDone(sessions).filter(s => s.template === 'KT').map(s => {
+    const best = (id, k) => Math.max(0, ...logs.filter(l => l.sessionId === s.id && l.exId === id && !l.warmup).map(l => l[k] || 0)) || null;
+    return { date: s.date, remo: best('remo_invertido', 'reps'), flexiones: best('flexiones_militares', 'reps'), plancha: best('plancha_frontal', 'secs'), lv: Object.fromEntries((s.summary?.items || []).map(i => [i.id, i.lvl ?? 0])) };
+  });
+}
+// Toca test: cada 4 semanas, y solo tras haber completado los 3 días al menos una vez (nunca en frío)
+export function testDue(sessions, today) {
+  const all = militaryDone(sessions), lastT = all.filter(s => s.template === 'KT').at(-1);
+  const since = all.filter(s => MILITARY.includes(s.template) && (!lastT || s.date > lastT.date)).length;
+  return since >= 3 && (!lastT || (parseISO(today) - parseISO(lastT.date)) / 864e5 >= 28);
+}
+
 // ───── estado por ejercicio ─────
 export function defaultSetting(ex) {
   const lv = ex.levels?.[0];
@@ -120,6 +176,7 @@ export const hasAlternatives = slot => !!ALTERNATIVES[slot];
 // adj: ajuste del entrenador según días sin entrenar { load, maxSets }. Los recortes no se multiplican: manda el más prudente.
 export function buildSession(tplKey, { phase, settings, mode = 'normal', adj = null, budgetMin = MAX_MIN }) {
   const tpl = TEMPLATES[mode === 'proteccion' ? 'M' : tplKey];
+  if (tpl.circuits) return buildMilitary(tplKey, { phase, settings, mode, adj, budgetMin });
   const items = [];
   const used = new Set(), mainZones = new Set();
   for (const b of tpl.blocks) {
@@ -150,6 +207,103 @@ export function buildSession(tplKey, { phase, settings, mode = 'normal', adj = n
   else if (remainingEstimate(items) > lim) fitToTime(items, lim);
   const out = orderByZone(items.filter(it => !it.trimmed));
   return { template: mode === 'proteccion' ? 'M' : tplKey, items: out };
+}
+
+// ───── sesión militar por circuitos ─────
+// El tiempo disponible decide las rondas (todas las estaciones hacen las mismas), no series sueltas.
+// Tope de rondas: 3 en adaptación, 2 en descarga o días ajustados; en construcción 4, y 5 desde la semana 6.
+// Con más de una hora se añade un circuito extra y la marcha se alarga.
+const NOT_IF_SORE = new Set(['escalador_lento', 'plancha_comando', 'oso_andando']); // fuera en sesión suave
+export function applyLadder(it, from = 0) { // peldaños: bajo, medio, alto y vuelta a empezar
+  const r = EXERCISES[it.id].reps;
+  if (!Array.isArray(r)) return;
+  const steps = [r[0], Math.round((r[0] + r[1]) / 2), r[1]];
+  it.sets.filter(s => !s.warmup).forEach((s, i) => { s.reps = s.target = steps[(i + from) % 3]; });
+}
+function circuitItems(tplKey, { phase, settings, mode, adj }, rounds) {
+  const tpl = TEMPLATES[tplKey], used = new Set(), out = [];
+  const list = rounds.only ? tpl.circuits.slice(0, 1) : [...tpl.circuits]; // con 15-20 minutos, solo el circuito principal
+  if (rounds.bonus && tpl.bonus) list.splice(tpl.bonus.g === 'core' ? list.length : list.findIndex(c => c.g === 'core'), 0, tpl.bonus);
+  for (const c of list) {
+    const members = [];
+    for (const slot of c.items) {
+      const ok = o => !used.has(o) && available(o) && !settings[o]?.disabled && !(mode === 'suave' && (NOT_IF_SORE.has(o) || getSetting(settings, o).backFlags >= 2));
+      const pinned = settings[slot]?.swapTo;
+      let id = pinned && EXERCISES[pinned] && ok(pinned) ? pinned : slot;
+      if (!ok(id)) { // sin esa máquina: primero otra opción con tu peso, luego el recambio más parecido
+        const opts = optionsFor(SLOT_OF[slot] || slot).filter(ok);
+        id = tpl.test ? null : opts.find(o => EXERCISES[o].bodyweight || EXERCISES[o].assist) || opts[0];
+      }
+      if (!id) continue;
+      used.add(id);
+      const n = tpl.test ? 1 : c === tpl.bonus ? 3 : c.g === 'core' ? Math.min(rounds.core, rounds.main) : Math.min(rounds.main, c.max || 9);
+      const it = buildItem(id, { slot, g: c.g, phase, settings, mode, adj, nSets: n });
+      const ex = EXERCISES[id];
+      if (tpl.test) { it.test = true; if (ex.kind === 'hold') it.sets[0].hold = 90; }
+      else if (c.ladder) applyLadder(it);
+      members.push(it);
+    }
+    members.forEach((it, i) => { it.circ = { id: c.id, name: c.name, ladder: !!c.ladder, rest: c.rest, roundRest: c.roundRest }; it.rest = i === members.length - 1 ? c.roundRest : c.rest; });
+    out.push(members);
+  }
+  return out.filter(m => m.length);
+}
+export function buildMilitary(tplKey, { phase, settings, mode = 'normal', adj = null, budgetMin = MAX_MIN }) {
+  const tpl = TEMPLATES[tplKey], ctx = { phase, settings, mode, adj }, lim = (budgetMin - 1) * 60;
+  const cap = Math.min(phase.key === 'build' ? (phase.week >= 6 ? 5 : 4) : phase.key === 'adapt' ? 3 : 2, mode === 'suave' || adj?.maxSets ? 2 : 5);
+  const item = (id, g, extra) => ({ ...buildItem(id, { g, ...ctx }), ...extra });
+  const make = ({ main, core, march, short, bonus, only }) => {
+    const warm = [];
+    if (available('eliptica')) { const e = item('eliptica', 'warm'); if (short) e.sets[0].mins = 3; warm.push(e); }
+    if (!short) warm.push(item('gato_camello', 'warm'));
+    const act = buildItem('bird_dog', { g: 'core', ...ctx, nSets: 1 });
+    const tail = [];
+    if (march && available('marcha_cinta')) { const m = item('marcha_cinta', 'cardio', { extra: true }); m.sets[0].mins = march; tail.push(m); }
+    const walk = item('caminar', 'calma'); if (short) walk.sets[0].mins = 1; tail.push(walk);
+    return orderCircuits([...warm, act], circuitItems(tplKey, ctx, { main, core, bonus, only }), tail);
+  };
+  let best = null;
+  if (tpl.test) best = make({ main: 1, core: 1, march: 0, short: false });
+  else {
+    const tries = phase.key === 'build' && cap > 2 && budgetMin > 60 ? [{ main: cap, core: 3, march: 8, bonus: true }, { main: cap, core: 3, march: 0, bonus: true }] : [];
+    for (let main = cap; main >= 2; main--) for (const march of tpl.march ? [tpl.march, 0] : [0]) for (const core of [3, 2]) if (core <= main) tries.push({ main, core, march }); // antes rondas que marcha
+    tries.push({ main: 2, core: 2, march: 0, short: true }, { main: 2, core: 1, march: 0 }, { main: 2, core: 1, march: 0, short: true }, { main: 2, core: 1, march: 0, short: true, only: true });
+    let pick = tries.at(-1);
+    for (const t of tries) { const its = make(t); if (remainingEstimate(its) <= lim) { pick = t; best = its; break; } }
+    best = best || make(pick);
+    if (remainingEstimate(best) > lim) fitToTime(best, lim);
+    // lo que sobra, a la marcha (hasta 20'): suma resistencia sin cansar más los brazos
+    const spare = Math.floor((lim - remainingEstimate(best)) / 60), m = best.find(it => it.id === 'marcha_cinta');
+    if (m && spare >= 1) m.sets[0].mins = Math.min(20, m.sets[0].mins + spare);
+    else if (!m && spare >= 8 && available('marcha_cinta')) { const it = item('marcha_cinta', 'cardio', { extra: true }); it.sets[0].mins = Math.min(20, spare - 1); best.splice(best.length - 1, 0, it); }
+    // y si quedan unos minutos, estiramientos que descargan la zona lumbar
+    for (const id of ['estiramiento_flexor', 'estiramiento_pectoral']) if (lim - remainingEstimate(best) >= 170) best.splice(best.length - 1, 0, item(id, 'calma', { extra: true }));
+    // aproximación en el primer ejercicio con ayuda de la máquina
+    const a = best.find(it => EXERCISES[it.id].assist);
+    if (a) a.sets.unshift({ warmup: true, kg: roundTo(a.sets[0].kg * 1.4, EXERCISES[a.id].incKg || 5), reps: 6, done: false });
+  }
+  return { template: tplKey, items: best.filter(it => !it.trimmed) };
+}
+// Los circuitos no se rompen: se elige el orden con menos cambios de planta. El de core o suelo cierra siempre.
+function orderCircuits(head, circuits, tail) {
+  const fl = its => its.map(it => floorOf(it.id)).find(Boolean) || null;
+  const main = circuits.filter(c => c[0].g === 'fuerza'), last = circuits.filter(c => c[0].g !== 'fuerza');
+  const cost = order => { let cur = fl([...head].reverse()), n = 0; for (const c of [...order, ...last]) { const f = fl(c); if (!f) continue; if (cur && f !== cur) n++; cur = f; } return n; };
+  const alt = [...main].reverse();
+  return [...head, ...(main.length > 1 && cost(alt) < cost(main) ? alt : main).flat(), ...last.flat(), ...tail];
+}
+
+// Siguiente estación de un circuito: las rondas se hacen completas, en orden.
+export function nextStation(items, idx) {
+  const c = items[idx].circ;
+  if (!c) return null;
+  const left = it => it.sets.filter(s => !s.done && !s.skipped && !s.warmup).length;
+  const mem = items.map((it, k) => ({ it, k })).filter(x => x.it.circ?.id === c.id && x.it.status === 'todo' && left(x.it) > 0);
+  if (!mem.length) return null;
+  const max = Math.max(...mem.map(x => left(x.it)));
+  const cand = mem.filter(x => left(x.it) === max); // los que van por detrás en rondas
+  const nx = cand.find(x => x.k > idx) || cand[0];
+  return { k: nx.k, newRound: nx.k <= idx };
 }
 
 // ───── rutina a medida ─────
@@ -270,6 +424,7 @@ export function estimateItem(it) {
     else if (ex.kind === 'carry') work += (s.hold || 30) * 2 + 10;
     else work += (s.reps || 10) * 3.5 * side;
   }
+  if (it.circ) return work + n * ((it.rest || 0) + 8) + 15; // circuito: descanso y cambio de estación tras cada serie
   const rests = Math.max(0, n - 1) * (it.rest || 0);
   return work + rests + 35; // 35 s de transición/ajuste de máquina
 }
@@ -317,6 +472,17 @@ export function fitToTime(items, limitSec, pace = 1) {
     if (!it.sets.some(s => s.done)) dropItem(it);
   }
   while (need() > limitSec && g++ < 60) { const c = [...todo()].reverse().find(it => it.sets.some(s => s.added && !s.done && !s.skipped)); if (!c) break; const s = [...c.sets].reverse().find(s => s.added && !s.done && !s.skipped); s.skipped = true; s.trimmed = true; log.sets++; }
+  // 2a) circuitos: se quitan rondas enteras, empezando por el de core (mínimo 2 rondas de fuerza y 1 de core)
+  const circs = () => [...new Set(todo().filter(it => it.circ).map(it => it.circ.id))].map(id => todo().filter(it => it.circ?.id === id));
+  while (need() > limitSec && g++ < 40) {
+    const c = circs().reverse().sort((a, b) => (a[0].g === 'fuerza') - (b[0].g === 'fuerza'))
+      .find(m => { const top = Math.max(...m.map(it => workAll(it).length)); return top > (m[0].g === 'core' ? 1 : 2) && m.some(it => workAll(it).length === top && workLeft(it).length); });
+    if (!c) break;
+    const top = Math.max(...c.map(it => workAll(it).length));
+    let cut = false;
+    for (const it of c) if (workAll(it).length === top) cut = dropSet(it) || cut;
+    if (!cut) break;
+  }
   // 2) series hasta el mínimo (fuerza 2, core 1); accesorios primero
   const order = () => [...todo()].reverse().sort((a, b) => isMainSlot(a) - isMainSlot(b));
   while (need() > limitSec && g++ < 120) {
@@ -390,7 +556,7 @@ export function expandToTime(items, limitSec, { phase, settings, mode = 'normal'
     }
   }
   // 3) cardio suave al final (también en días suaves)
-  if (!onlyRestore && available('cardio_z2') && !items.some(it => it.id === 'cardio_z2' && it.status === 'todo')) {
+  if (!onlyRestore && available('cardio_z2') && !items.some(it => it.id === 'cardio_z2')) {
     const spare = (limitSec - need()) / pace / 60;
     if (spare >= 8 && adds < maxAdds) {
       const mins = Math.min(30, Math.floor(spare - 1.5));
@@ -428,8 +594,8 @@ export function progress(id, st, sets, feel, back, phase) {
 
   if (ex.kind === 'reps') {
     const [lo, hi] = Array.isArray(ex.reps) ? ex.reps : [ex.reps, ex.reps];
-    const allTop = work.every(x => (x.reps ?? 0) >= hi);
-    const anyLow = work.some(x => (x.reps ?? 0) < lo);
+    const allTop = work.every(x => (x.reps ?? 0) >= (x.target ?? hi)) && (!work[0].target || work.some(x => x.target >= hi)); // escalera: cumplir cada peldaño, incluido el más alto
+    const anyLow = work.some(x => (x.reps ?? 0) < (x.target ? x.target - 2 : lo));
     if (ex.bodyweight) {
       if (allTop && feel !== 'duro' && ex.levels && (s.level || 0) < ex.levels.length - 1) {
         s.level = (s.level || 0) + 1;
