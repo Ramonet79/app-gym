@@ -29,6 +29,7 @@ const MAP = {
   triceps_polea: { brazos: 1 }, triceps_maquina: { brazos: 1 }, triceps_unilateral: { brazos: 1 },
   dominada_supina_asistida: PULL, dominada_negativa: PULL, remo_invertido_supino: PULL, fondos_asistidos: PUSH, flexiones_militares: PUSH,
   curl_peso_corporal: { brazos: 1 }, isometrico_dominada: { brazos: 0.5, espalda: 0.5 },
+  remo_poste: PULL, curl_poste: { brazos: 1 }, flexiones_diamante: { brazos: 1, pecho: 0.5 }, flexiones_abiertas: PUSH, y_t_suelo: { espalda: 0.5, hombro: 0.5 },
   flexiones_rodillas: PUSH, press_pecho_unilateral: PUSH, press_suelo_mancuernas: PUSH, aperturas_mancuernas: { pecho: 1 }, cruce_poleas_bajo: { pecho: 1 },
   remo_banco_inclinado: PULL, pullover_polea: { espalda: 1 },
   pajaros_polea: { hombro: 1, espalda: 0.5 }, rotacion_externa_polea: { hombro: 1 }, angeles_suelo: { hombro: 0.5, espalda: 0.5 },

@@ -42,54 +42,37 @@ export const TEMPLATES = {
   },
   // ── Calistenia militar: 3 días en rotación. Cada circuito se hace entero en un mismo sitio, para no dar vueltas por el gimnasio.
   // ladder: escalera de repeticiones (baja-media-alta y vuelta a empezar). rest: entre estaciones · roundRest: entre rondas.
+  // Todo con tu peso: esterilla y un poste o columna fija. Ni una máquina.
   K1: {
-    name: 'Militar 1 · Fuerza', short: 'Fuerza', subtitle: 'Escaleras de dominadas, fondos, remo y flexiones', military: true,
+    name: 'Militar 1 · Fuerza', short: 'Fuerza', subtitle: 'Escaleras de remo, flexiones, bíceps y tríceps con tu peso', military: true,
     circuits: [
-      { id: 'barra', name: 'Escalera en la barra', g: 'fuerza', ladder: true, rest: 30, roundRest: 90, items: ['dominada_supina_asistida', 'fondos_asistidos'] },
-      { id: 'smith', name: 'Escalera en el Smith', g: 'fuerza', ladder: true, rest: 20, roundRest: 75, items: ['remo_invertido', 'flexiones_inclinadas', 'curl_peso_corporal'] },
-      { id: 'core', name: 'Core', g: 'core', rest: 10, roundRest: 40, items: ['plancha_frontal', 'plancha_lateral', 'dead_bug'] },
+      { id: 'tiron', name: 'Escalera de remo y flexiones', g: 'fuerza', ladder: true, rest: 30, roundRest: 90, items: ['remo_poste', 'flexiones_militares'] },
+      { id: 'brazos', name: 'Escalera de brazos', g: 'fuerza', ladder: true, max: 3, rest: 30, roundRest: 75, items: ['curl_poste', 'flexiones_diamante'] },
+      { id: 'core', name: 'Core', g: 'core', rest: 15, roundRest: 45, items: ['plancha_frontal', 'plancha_lateral', 'dead_bug'] },
     ],
-    bonus: { id: 'extra', name: 'Circuito extra de suelo', g: 'core', rest: 15, roundRest: 60, items: ['flexiones_militares', 'oso_andando', 'plancha_comando'] },
-    noSmith: {
-      subtitle: 'Escalera de dominadas y fondos, flexiones y core',
-      circuits: [
-        { id: 'barra', name: 'Escalera en la barra', g: 'fuerza', ladder: true, rest: 30, roundRest: 90, items: ['dominada_supina_asistida', 'fondos_asistidos'] },
-        { id: 'agarre', name: 'Espalda y bíceps en la barra', g: 'fuerza', max: 2, rest: 40, roundRest: 75, items: ['dominada_asistida', 'isometrico_dominada'] }, // 2 rondas: los codos ya llevan la escalera
-        { id: 'core', name: 'Flexiones y core', g: 'core', rest: 15, roundRest: 45, items: ['flexiones_militares', 'angeles_suelo', 'plancha_frontal', 'plancha_lateral'] }, // ángeles: espalda alta, compensa tanto empuje
-      ],
-      bonus: { id: 'extra', name: 'Circuito extra de suelo', g: 'core', rest: 15, roundRest: 60, items: ['oso_andando', 'plancha_comando', 'escalador_lento'] },
-    },
+    bonus: { id: 'extra', name: 'Circuito extra de suelo', g: 'core', rest: 15, roundRest: 60, items: ['y_t_suelo', 'oso_andando', 'plancha_comando'] },
   },
   K2: {
-    name: 'Militar 2 · Circuito', short: 'Circuito', subtitle: 'Rondas sin parar: espalda, bíceps, pecho y core', military: true,
+    name: 'Militar 2 · Circuito', short: 'Circuito', subtitle: 'Rondas sin parar: espalda, pecho, bíceps y core con tu peso', military: true,
     circuits: [
-      { id: 'smith', name: 'Circuito en el Smith', g: 'fuerza', rest: 15, roundRest: 75, items: ['remo_invertido_supino', 'flexiones_inclinadas', 'curl_peso_corporal'] },
-      { id: 'suelo', name: 'Circuito de suelo', g: 'core', rest: 15, roundRest: 60, items: ['oso_andando', 'plancha_comando', 'plancha_lateral', 'dead_bug'] },
+      { id: 'cuerpo', name: 'Circuito de espalda, pecho y bíceps', g: 'fuerza', rest: 15, roundRest: 75, items: ['remo_poste', 'flexiones_abiertas', 'curl_poste', 'y_t_suelo'] },
+      { id: 'suelo', name: 'Circuito de core', g: 'core', rest: 15, roundRest: 60, items: ['oso_andando', 'plancha_comando', 'plancha_lateral', 'dead_bug'] },
     ],
-    bonus: { id: 'extra', name: 'Circuito extra en la barra', g: 'fuerza', rest: 30, roundRest: 75, items: ['dominada_asistida', 'fondos_asistidos'] },
-    noSmith: {
-      circuits: [
-        { id: 'barra', name: 'Circuito en la barra', g: 'fuerza', rest: 40, roundRest: 75, items: ['dominada_asistida', 'isometrico_dominada'] },
-        { id: 'suelo', name: 'Circuito de suelo', g: 'core', rest: 15, roundRest: 60, items: ['flexiones_militares', 'oso_andando', 'plancha_comando', 'plancha_lateral', 'dead_bug'] },
-      ],
-      bonus: { id: 'extra', name: 'Circuito extra en la barra', g: 'fuerza', rest: 30, roundRest: 75, items: ['fondos_asistidos', 'dominada_supina_asistida'] },
-    },
+    bonus: { id: 'extra', name: 'Circuito extra', g: 'fuerza', rest: 20, roundRest: 60, items: ['flexiones_diamante', 'angeles_suelo'] },
     march: 8,
   },
   K3: {
-    name: 'Militar 3 · Resistencia', short: 'Resistencia', subtitle: 'Dominadas negativas, suelo y marcha en cinta', military: true,
+    name: 'Militar 3 · Resistencia', short: 'Resistencia', subtitle: 'Rondas lentas con tu peso, suelo y marcha en cinta', military: true,
     circuits: [
-      { id: 'barra', name: 'Circuito en la barra', g: 'fuerza', max: 3, rest: 30, roundRest: 75, items: ['dominada_negativa', 'fondos_asistidos', 'isometrico_dominada'] }, // frenar la bajada da muchas agujetas: 3 rondas como mucho
-      { id: 'suelo', name: 'Circuito de suelo', g: 'core', rest: 15, roundRest: 60, items: ['flexiones_militares', 'escalador_lento', 'dead_bug', 'oso_andando'] },
+      { id: 'cuerpo', name: 'Circuito a cámara lenta (3 s bajando)', g: 'fuerza', max: 4, rest: 20, roundRest: 75, items: ['remo_poste', 'flexiones_militares', 'curl_poste'] },
+      { id: 'suelo', name: 'Circuito de suelo', g: 'core', rest: 15, roundRest: 60, items: ['escalador_lento', 'dead_bug', 'oso_andando', 'y_t_suelo'] },
     ],
-    bonus: { id: 'extra', name: 'Circuito extra en el Smith', g: 'fuerza', rest: 20, roundRest: 75, items: ['remo_invertido', 'curl_peso_corporal'] },
-    noSmith: { bonus: { id: 'extra', name: 'Circuito extra de suelo', g: 'core', rest: 15, roundRest: 60, items: ['plancha_alta_toques', 'angeles_suelo', 'plancha_lateral'] } },
+    bonus: { id: 'extra', name: 'Circuito extra de suelo', g: 'core', rest: 15, roundRest: 60, items: ['plancha_alta_toques', 'angeles_suelo', 'plancha_lateral'] },
     march: 10,
   },
   KT: { // test mensual: máximo con técnica limpia
-    name: 'Test militar', short: 'Test', subtitle: 'Tres pruebas para medir tu progreso', military: true, test: true,
-    circuits: [{ id: 'test', name: 'Test', g: 'fuerza', rest: 180, roundRest: 180, items: ['remo_invertido', 'flexiones_militares', 'plancha_frontal'] }],
-    noSmith: { circuits: [{ id: 'test', name: 'Test', g: 'fuerza', rest: 180, roundRest: 180, items: ['dominada_supina_asistida', 'flexiones_militares', 'plancha_frontal'] }] },
+    name: 'Test militar', short: 'Test', subtitle: 'Tres pruebas con tu peso para medir tu progreso', military: true, test: true,
+    circuits: [{ id: 'test', name: 'Test', g: 'fuerza', rest: 180, roundRest: 180, items: ['remo_poste', 'flexiones_militares', 'plancha_frontal'] }],
   },
   K: { // calistenia: tu peso con asistencia o con la altura de la barra del Smith
     name: 'Calistenia clásica', short: 'Clásica', subtitle: 'Espalda, pecho, bíceps y core con tu peso',
@@ -159,7 +142,7 @@ export function militaryTests(sessions, sets) {
   return militaryDone(sessions).filter(s => s.template === 'KT').map(s => {
     const best = (id, k) => Math.max(0, ...logs.filter(l => l.sessionId === s.id && l.exId === id && !l.warmup).map(l => l[k] || 0)) || null;
     const dom = logs.find(l => l.sessionId === s.id && l.exId === 'dominada_supina_asistida' && !l.warmup);
-    return { date: s.date, remo: best('remo_invertido', 'reps'), dom: dom ? { reps: dom.reps, kg: dom.kg } : null, flexiones: best('flexiones_militares', 'reps'), plancha: best('plancha_frontal', 'secs'), lv: Object.fromEntries((s.summary?.items || []).map(i => [i.id, i.lvl ?? 0])) };
+    return { date: s.date, poste: best('remo_poste', 'reps'), remo: best('remo_invertido', 'reps'), dom: dom ? { reps: dom.reps, kg: dom.kg } : null, flexiones: best('flexiones_militares', 'reps'), plancha: best('plancha_frontal', 'secs'), lv: Object.fromEntries((s.summary?.items || []).map(i => [i.id, i.lvl ?? 0])) };
   });
 }
 // Toca test: cada 4 semanas, y solo tras haber completado los 3 días al menos una vez (nunca en frío)

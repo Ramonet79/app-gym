@@ -1037,6 +1037,67 @@ export const EXERCISES = {
     why: 'La resistencia de la marcha militar sin el peso de la mochila ni el impacto de correr. Caminar erguido además le sienta bien al disco.',
   },
 
+  // ───────── CALISTENIA MILITAR SIN MÁQUINAS (v1.10): suelo + un poste o columna fija ─────────
+  remo_poste: {
+    name: 'Remo en poste', group: 'fuerza', swapOnly: true, kind: 'reps', sets: 3, reps: [8, 12], rest: 60, bodyweight: true,
+    levels: [{ name: 'Pies a un paso del poste, cuerpo casi de pie' }, { name: 'Pies a medio paso, cuerpo inclinado' }, { name: 'Pies pegados al poste, bien inclinado' }, { name: 'Pies pegados, pausa de 2 s con el pecho al poste' }],
+    machine: 'Un poste o columna fija (pilar, montante de un rack, marco de puerta)', muscles: ['Dorsal', 'Romboides', 'Bíceps', 'Core'],
+    setup: ['Agarra el poste con las dos manos a la altura del pecho', 'Pies juntos cerca de la base del poste', 'Échate atrás con los brazos estirados y el cuerpo recto como una tabla'],
+    cues: ['Tira llevando el pecho al poste y los codos atrás', 'Junta escápulas 1 s', 'Vuelve en 2-3 s hasta estirar los brazos'],
+    avoid: ['Doblar la cadera o arquear la lumbar: el cuerpo va recto', 'Un poste que se mueva o una parte móvil de una máquina'],
+    why: 'El remo militar sin barra: tiras de tu propio peso. Cuanto más inclinado, más duro. Equilibra todas las flexiones y protege tus hombros.',
+    art: {
+      back: R(104, 8, 8, 142),
+      A: { face: 1, h: [52, 51], s: [61, 64], hp: [84, 97], k: [101, 121], a: [118, 146], f: [127, 147], e: [84, 62], w: [107, 60] },
+      B: { h: [87, 34], s: [92, 49], hp: [102, 88], k: [110, 117], e: [84, 68] },
+    },
+  },
+  curl_poste: {
+    name: 'Curl de bíceps en poste', group: 'fuerza', swapOnly: true, kind: 'reps', sets: 3, reps: [8, 12], rest: 60, bodyweight: true,
+    levels: [{ name: 'Pies a un paso del poste, cuerpo casi de pie' }, { name: 'Pies a medio paso, cuerpo inclinado' }, { name: 'Pies pegados al poste, bien inclinado' }],
+    machine: 'Un poste o columna fija', muscles: ['Bíceps', 'Braquial', 'Core'],
+    setup: ['Agarra el poste con las palmas hacia arriba, a la altura del pecho', 'Pies cerca de la base, échate atrás con los brazos estirados', 'Cuerpo recto de talones a cabeza'],
+    cues: ['Dobla SOLO los codos: tu cuerpo sube hacia las manos', 'Los codos no bajan', 'Vuelve en 2-3 s'],
+    avoid: ['Convertirlo en un remo (abrir los codos y tirar con la espalda)', 'Doblar la cadera'],
+    why: 'Bíceps con tu propio peso: el poste es la barra y tu cuerpo, la mancuerna.',
+    art: {
+      back: R(104, 8, 8, 142),
+      A: { face: 1, h: [52, 51], s: [61, 64], hp: [84, 97], k: [101, 121], a: [118, 146], f: [127, 147], e: [84, 62], w: [107, 60] },
+      B: { h: [72, 41], s: [80, 54], hp: [96, 92], k: [107, 119], e: [97, 69] },
+    },
+  },
+  flexiones_diamante: {
+    name: 'Flexiones cerradas (tríceps)', group: 'fuerza', swapOnly: true, kind: 'reps', sets: 3, reps: [6, 12], rest: 60, bodyweight: true,
+    levels: [{ name: 'Rodillas apoyadas' }, { name: 'Cuerpo entero' }, { name: 'Manos juntas en diamante' }],
+    machine: 'Esterilla', muscles: ['Tríceps', 'Pectoral', 'Core'],
+    setup: ['Manos más juntas que los hombros', 'Cuerpo en línea recta (o rodillas apoyadas en el nivel 1)'],
+    cues: ['Codos pegados al cuerpo, rozando las costillas', 'Baja en bloque en 2 s', 'Empuja fuerte'],
+    avoid: ['Abrir los codos', 'Hundir la cadera'],
+    why: 'Las flexiones que más cargan el tríceps: brazos fuertes sin una sola máquina.',
+  },
+  flexiones_abiertas: {
+    name: 'Flexiones abiertas (pecho)', group: 'fuerza', swapOnly: true, kind: 'reps', sets: 3, reps: [8, 15], rest: 60, bodyweight: true,
+    levels: [{ name: 'Rodillas apoyadas' }, { name: 'Cuerpo entero' }, { name: 'Cuerpo entero, 3 s bajando' }],
+    machine: 'Esterilla', muscles: ['Pectoral', 'Hombro anterior', 'Core'],
+    setup: ['Manos algo más abiertas que los hombros', 'Cuerpo recto, glúteos y abdomen apretados'],
+    cues: ['Baja el pecho entre las manos', 'Codos a 45º, no en cruz', 'Empuja exhalando'],
+    avoid: ['Codos totalmente abiertos (castiga el hombro)', 'Hundir la cadera'],
+    why: 'Variante que carga más el pecho. Volumen de pectoral solo con tu peso.',
+  },
+  y_t_suelo: {
+    name: 'Y-T boca abajo', group: 'fuerza', kind: 'reps', sets: 2, reps: [8, 12], rest: 45, bodyweight: true,
+    machine: 'Esterilla', muscles: ['Trapecio medio e inferior', 'Deltoides posterior', 'Romboides'],
+    setup: ['Boca abajo, frente apoyada en una toalla doblada', 'Brazos estirados por delante en "Y", pulgares hacia arriba'],
+    cues: ['Despega solo los brazos unos centímetros y aguanta 2 s', 'Alterna: una repetición en "Y" y otra en "T" (brazos en cruz)', 'Las piernas y el pecho no se levantan'],
+    avoid: ['Levantar el pecho o las piernas (arquea la lumbar)', 'Encoger los hombros'],
+    why: 'Espalda alta y postura con tu peso y sin carga en la columna: compensa todo el trabajo de empuje.',
+    art: {
+      vb: '0 82 200 76', back: MAT,
+      A: { face: 1, h: [146, 140], s: [128, 140], hp: [80, 140], k: [52, 142], a: [24, 144], f: [20, 148], e: [150, 146], w: [172, 146] },
+      B: { e: [150, 139], w: [172, 133] },
+    },
+  },
+
   // ───────── VUELTA A LA CALMA ─────────
   caminar: {
     name: 'Paseo + respiración', group: 'calma', kind: 'time', minutes: 2,
@@ -1095,6 +1156,8 @@ X.triceps_unilateral.art = { ...X.triceps_polea.art, dyn: p => cable(136, 12, p.
 X.press_pecho_unilateral.art = { ...X.press_pecho.art, A: { ...X.press_pecho.art.A, e2: [74, 94], w2: [92, 104] } };
 X.curl_martillo_polea.art = { ...X.curl_polea.art, dyn: p => cable(148, 140, p.w) + rope(p.w) };
 X.dominada_supina_asistida.art = { ...X.dominada_asistida.art };
+X.flexiones_diamante.art = { ...X.flexiones_militares.art };
+X.flexiones_abiertas.art = { ...X.flexiones_militares.art };
 X.remo_invertido_supino.art = { ...X.remo_invertido.art, flip: true, guide: 'h' };
 X.dominada_negativa.art = { ...X.dominada_asistida.art, A: { ...X.dominada_asistida.art.A, ...X.dominada_asistida.art.B }, B: { ...Object.fromEntries(Object.keys(X.dominada_asistida.art.B).map(k => [k, X.dominada_asistida.art.A[k]])) }, guide: 'h' };
 X.marcha_cinta.art = { ...X.caminar.art, back: PG('36,150 168,150 168,143 36,149') + L(160, 144, 150, 70, 5) + R(140, 64, 18, 8, 'm', 3) };
@@ -1191,6 +1254,11 @@ const STEPS = {
   dominada_negativa: ['Frena la bajada: 5 s', 'Sube con la ayuda', 'Brazos estirados'],
   plancha_comando: ['Sube a las manos', 'Vuelve a antebrazos', 'Cadera quieta'],
   escalador_lento: ['Rodilla al frente', 'Vuelve despacio', 'Pausa 1 s'],
+  remo_poste: ['Pecho al poste', 'Vuelve en 2-3 s', 'Cuerpo recto'],
+  curl_poste: ['Dobla los codos', 'Vuelve en 2-3 s', 'Codos quietos'],
+  flexiones_diamante: ['Empuja fuerte', 'Baja en bloque', 'Codos pegados'],
+  flexiones_abiertas: ['Empuja fuerte', 'Baja en bloque', 'Codos a 45º'],
+  y_t_suelo: ['Despega los brazos', 'Baja despacio', 'Aguanta 2 s'],
 };
 for (const e of Object.values(EXERCISES)) {
   if (!e.art) continue;
@@ -1199,7 +1267,7 @@ for (const e of Object.values(EXERCISES)) {
 }
 EXERCISES.remo_invertido.art.flip = true;
 // La guía sigue la cabeza cuando se mueve el cuerpo entero
-for (const id of ['dominada_asistida', 'remo_invertido', 'flexiones_inclinadas', 'flexiones_rodillas', 'flexiones_militares', 'dominada_supina_asistida', 'isometrico_dominada', 'fondos_asistidos']) EXERCISES[id].art.guide = 'h';
+for (const id of ['dominada_asistida', 'remo_invertido', 'flexiones_inclinadas', 'flexiones_rodillas', 'flexiones_militares', 'dominada_supina_asistida', 'isometrico_dominada', 'fondos_asistidos', 'remo_poste', 'curl_poste', 'flexiones_diamante', 'flexiones_abiertas']) EXERCISES[id].art.guide = 'h';
 for (const id of ['puente', 'plancha_lateral', 'puente_una_pierna', 'oso', 'estiramiento_flexor']) EXERCISES[id].art.guide = 'hp';
 EXERCISES.plancha_comando.art.guide = 's';
 for (const id of ['patada_cuadrupedia', 'heel_taps', 'escalador_lento']) EXERCISES[id].art.guide = 'a';
@@ -1222,7 +1290,7 @@ export const ALTERNATIVES = {
   elev_laterales: ['laterales_maquina', 'laterales_polea'],
 };
 export const MAIN_LIFTS = new Set(['press_pecho', 'remo_pecho', 'jalon', 'press_inclinado', 'remo_polea', 'press_hombro',
-  'dominada_supina_asistida', 'fondos_asistidos', 'remo_invertido', 'flexiones_inclinadas', 'flexiones_militares', 'remo_invertido_supino', 'dominada_negativa']); // segunda fila: principales de la calistenia
+  'dominada_supina_asistida', 'fondos_asistidos', 'remo_invertido', 'flexiones_inclinadas', 'flexiones_militares', 'remo_invertido_supino', 'dominada_negativa', 'remo_poste', 'flexiones_abiertas']); // segunda fila: principales de la calistenia
 export const SLOT_OF = {};
 for (const [base, alts] of Object.entries(ALTERNATIVES)) { SLOT_OF[base] = base; for (const a of alts) SLOT_OF[a] = SLOT_OF[a] || base; EXERCISES[base].isBase = true; }
 export const optionsFor = slot => [slot, ...(ALTERNATIVES[slot] || [])];
@@ -1246,7 +1314,7 @@ export const ZONES = {
 const ZONE_OF = {
   cardio: ['eliptica', 'caminar', 'spinning', 'cardio_z2', 'marcha_cinta'],
   suelo: ['gato_camello', 'bird_dog', 'plancha_lateral', 'curl_up', 'dead_bug', 'puente', 'plancha_frontal',
-    'flexiones_militares', 'plancha_comando', 'escalador_lento', 'oso_andando',
+    'flexiones_militares', 'plancha_comando', 'escalador_lento', 'oso_andando', 'remo_poste', 'curl_poste', 'flexiones_diamante', 'flexiones_abiertas', 'y_t_suelo',
     'heel_taps', 'oso', 'bracing', 'plancha_alta_toques', 'flexiones_rodillas', 'puente_una_pierna', 'patada_cuadrupedia',
     'retraccion_cervical', 'isometrico_cuello', 'angeles_suelo', 'estiramiento_flexor', 'estiramiento_pectoral'],
   maquinas: ['pallof', 'press_pecho', 'remo_pecho', 'press_hombro', 'face_pull', 'jalon', 'press_inclinado', 'remo_polea', 'pec_deck', 'curl_maquina', 'triceps_polea',
@@ -1314,6 +1382,8 @@ export const TECHNOGYM = {
   dominada_negativa: { name: 'Kneeling Easy Chin Dip', what: 'misma máquina, frenando la bajada' },
   remo_invertido_supino: { name: 'Multipower', what: 'máquina Smith, palmas hacia ti' },
   marcha_cinta: { name: 'Run', what: 'cinta, caminando con inclinación' },
+  remo_poste: { name: 'Poste o columna', what: 'cualquier pilar o montante fijo junto a tu esterilla' },
+  curl_poste: { name: 'Poste o columna', what: 'cualquier pilar o montante fijo junto a tu esterilla' },
   curl_peso_corporal: { name: 'Multipower', what: 'máquina Smith, barra a la altura del pecho para empezar' },
   aperturas_mancuernas: { name: 'Banco plano + mancuernas', what: 'zona de peso libre' },
   press_suelo_mancuernas: { name: 'Esterilla + mancuernas', what: 'zona de peso libre' },
@@ -1323,7 +1393,7 @@ export const TECHNOGYM = {
   patada_triceps: { name: 'Banco plano + mancuerna', what: 'rodilla y mano en el banco' },
   encogimientos: { name: 'Banco regulable + mancuernas', what: 'respaldo vertical' },
 };
-for (const id of ['gato_camello', 'bird_dog', 'plancha_lateral', 'curl_up', 'dead_bug', 'puente', 'plancha_frontal', 'heel_taps', 'oso', 'bracing', 'plancha_alta_toques', 'flexiones_militares', 'plancha_comando', 'escalador_lento', 'oso_andando',
+for (const id of ['gato_camello', 'bird_dog', 'plancha_lateral', 'curl_up', 'dead_bug', 'puente', 'plancha_frontal', 'heel_taps', 'oso', 'bracing', 'plancha_alta_toques', 'flexiones_militares', 'plancha_comando', 'escalador_lento', 'oso_andando', 'flexiones_diamante', 'flexiones_abiertas', 'y_t_suelo',
   'flexiones_rodillas', 'puente_una_pierna', 'patada_cuadrupedia', 'angeles_suelo', 'estiramiento_flexor']) TECHNOGYM[id] = { name: 'Esterilla', what: 'zona de estiramientos o funcional' };
 TECHNOGYM.retraccion_cervical = TECHNOGYM.isometrico_cuello = { name: 'Banco o silla', what: 'cualquier banco de la sala' };
 TECHNOGYM.estiramiento_pectoral = { name: 'Poste de una máquina', what: 'o el marco de una puerta' };
@@ -1340,13 +1410,13 @@ export const AREAS = {
   movilidad: { name: 'Movilidad', kw: 'movilidad estirar estiramiento estiramientos flexibilidad' },
 };
 const AREA_OF = {
-  pecho: ['flexiones_militares', 'fondos_asistidos', 'press_pecho', 'press_inclinado', 'pec_deck', 'press_mancuernas', 'flexiones_inclinadas', 'press_inclinado_mancuernas', 'cruce_poleas',
+  pecho: ['flexiones_militares', 'flexiones_abiertas', 'flexiones_diamante', 'fondos_asistidos', 'press_pecho', 'press_inclinado', 'pec_deck', 'press_mancuernas', 'flexiones_inclinadas', 'press_inclinado_mancuernas', 'cruce_poleas',
     'flexiones_rodillas', 'press_pecho_unilateral', 'cruce_poleas_bajo', 'aperturas_mancuernas', 'press_suelo_mancuernas'],
-  espalda: ['dominada_supina_asistida', 'dominada_negativa', 'remo_invertido_supino', 'remo_pecho', 'jalon', 'remo_polea', 'remo_mancuerna', 'remo_invertido', 'jalon_neutro', 'dominada_asistida', 'remo_polea_unilateral',
+  espalda: ['remo_poste', 'y_t_suelo', 'dominada_supina_asistida', 'dominada_negativa', 'remo_invertido_supino', 'remo_pecho', 'jalon', 'remo_polea', 'remo_mancuerna', 'remo_invertido', 'jalon_neutro', 'dominada_asistida', 'remo_polea_unilateral',
     'pullover_polea', 'remo_banco_inclinado', 'face_pull', 'pajaros_maquina', 'y_inclinado', 'pajaros_polea', 'angeles_suelo'],
   hombro: ['press_hombro', 'press_hombro_mancuernas', 'elev_laterales', 'laterales_maquina', 'laterales_polea', 'face_pull', 'pajaros_maquina', 'y_inclinado',
     'pajaros_polea', 'rotacion_externa_polea', 'press_inclinado', 'angeles_suelo'],
-  brazos: ['curl_peso_corporal', 'isometrico_dominada', 'curl_maquina', 'curl_mancuernas_inclinado', 'curl_polea', 'triceps_polea', 'triceps_maquina', 'triceps_unilateral',
+  brazos: ['curl_poste', 'flexiones_diamante', 'curl_peso_corporal', 'isometrico_dominada', 'curl_maquina', 'curl_mancuernas_inclinado', 'curl_polea', 'triceps_polea', 'triceps_maquina', 'triceps_unilateral',
     'curl_martillo_polea', 'curl_martillo_sentado', 'triceps_tumbado', 'patada_triceps'],
   abdomen: ['curl_up', 'dead_bug', 'plancha_frontal', 'plancha_lateral', 'bird_dog', 'pallof', 'carry', 'heel_taps', 'oso', 'bracing', 'plancha_alta_toques', 'plancha_comando', 'escalador_lento', 'oso_andando', 'pallof_rodillas'],
   lumbar: ['bird_dog', 'puente', 'puente_una_pierna', 'patada_cuadrupedia', 'plancha_lateral'],

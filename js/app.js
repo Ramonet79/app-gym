@@ -364,7 +364,7 @@ function timeBox(est = 0, T = null, custom = false) {
 
 // Cambiar de sesión sin salir de la tarjeta: los 3 días militares, la clásica, las máquinas o el test
 function tplPicker(T) {
-  const opts = [...P.MILITARY, 'KT', 'K', P.nextStrengthTemplate(S.sessions)];
+  const opts = [...P.MILITARY, 'KT', P.nextStrengthTemplate(S.sessions)];
   const lbl = k => P.MILITARY.includes(k) ? `${P.MILITARY.indexOf(k) + 1} · ${P.TEMPLATES[k].short}` : 'ABC'.includes(k) ? 'Máquinas ' + k : P.TEMPLATES[k].short;
   const due = P.testDue(S.sessions, T.d);
   return `<div class="chips scroll tpl-pick">${opts.map(k => `<button class="achip ${T.tpl === k ? 'on' : ''}" data-a="chooseTpl" data-v="${k}">${lbl(k)}${k === T.plan.tpl ? '<i>toca</i>' : ''}</button>`).join('')}</div>
@@ -396,7 +396,8 @@ function strengthCard(T, kind) {
   }).filter(b => b.sec > 0);
   const notes = [];
   if (t.test) notes.push('Máximas repeticiones con técnica limpia, 3 minutos de descanso entre pruebas. Para en cuanto la cadera se hunda: esa ya no cuenta.');
-  else if (t.military) notes.push(t.circuits.some(c => c.ladder) ? 'Haces una ronda completa, descansas y repites. En las <b>escaleras</b> las repeticiones suben en cada ronda: la app te dice cuántas tocan.' : 'Haces una ronda completa, descansas y repites. La app te va diciendo estación, ronda y descanso.');
+  else if (t.military) notes.push('Todo con tu peso: solo necesitas una esterilla y un poste o columna fija para los remos y el curl. Ninguna máquina.');
+  if (t.military && !t.test) notes.push(t.circuits.some(c => c.ladder) ? 'Haces una ronda completa, descansas y repites. En las <b>escaleras</b> las repeticiones suben en cada ronda: la app te dice cuántas tocan.' : 'Haces una ronda completa, descansas y repites. La app te va diciendo estación, ronda y descanso.');
   if (tpl === 'K') notes.push('Tu peso, sin cargar la columna: dominadas y fondos con ayuda en la máquina, remo y flexiones en la barra del Smith, y core al final. Progresas quitando kilos de ayuda o bajando la barra un agujero cuando completes todas las series.');
   if (kind === 'fuerza') {
     if (T.plan.adj.note) notes.push(T.plan.adj.note);
@@ -728,7 +729,9 @@ function altsFor(it) {
   const inSession = new Set(S.active.items.map(i => i.id)), slot = it.slot || SLOT_OF[it.id] || it.id, p = placeKey(it.id), z = zoneOf(it.id);
   const base = ALTERNATIVES[slot] ? slot : SLOT_OF[slot], ex = EXERCISES[it.id];
   const sameArea = () => Object.keys(EXERCISES).filter(id => EXERCISES[id].group === ex.group && areasOf(id)[0] && areasOf(id)[0] === areasOf(it.id)[0]);
-  const pool = base ? optionsFor(base) : it.circ || ex.group === 'fuerza' ? sameArea() : [];
+  const mil = !!P.TEMPLATES[S.active.template]?.military; // en la militar, los recambios también son con tu peso
+  const pool = (mil ? sameArea() : base ? optionsFor(base) : it.circ || ex.group === 'fuerza' ? sameArea() : [])
+    .filter(id => !mil || EXERCISES[id].bodyweight || ['hold', 'holdreps'].includes(EXERCISES[id].kind));
   return pool.filter(id => id !== it.id && !inSession.has(id) && G.available(id) && !S.settings[id]?.disabled)
     .sort((a, b) => (placeKey(a) !== p) - (placeKey(b) !== p) || (zoneOf(a) !== z) - (zoneOf(b) !== z));
 }
@@ -945,18 +948,19 @@ function militaryPanel() {
   const done = Object.values(S.sessions).filter(s => s.status === 'done' && P.TEMPLATES[s.template]?.military);
   if (!done.length && C.planOf(S.prefs) !== 'militar') return '';
   const bar = (id, pct, txt, goal) => `<button class="mil-row" data-a="openEx" data-id="${id}"><span class="mr-top"><b>${EXERCISES[id].name}</b><em>${txt}</em></span><span class="mr-bar"><i style="width:${Math.round(Math.max(3, Math.min(100, pct)))}%"></i></span><small>${goal}</small></button>`;
-  const assist = ['dominada_supina_asistida', 'fondos_asistidos', 'dominada_negativa'].filter(G.available).map(id => {
+  const used = new Set(Object.values(S.sets).map(x => x.exId));
+  const assist = ['dominada_supina_asistida', 'fondos_asistidos', 'dominada_negativa'].filter(id => G.available(id) && used.has(id)).map(id => {
     const ex = EXERCISES[id], kg = P.getSetting(S.settings, id).kg ?? ex.startKg, from = Math.max(ex.startKg, kg);
     return bar(id, (1 - kg / from) * 100, kg > 0 ? `${P.fmtKg(kg)} kg de ayuda` : 'sin ayuda', kg > 0 ? `Meta: 0 kg. Punto de partida: ${P.fmtKg(from)} kg` : '¡Conseguido!');
   });
-  const lv = ['flexiones_militares', 'flexiones_inclinadas', 'remo_invertido', 'remo_invertido_supino', 'curl_peso_corporal'].filter(G.available).map(id => {
+  const lv = ['flexiones_militares', 'remo_poste', 'curl_poste', 'flexiones_diamante', 'flexiones_abiertas', 'flexiones_inclinadas', 'remo_invertido', 'remo_invertido_supino', 'curl_peso_corporal'].filter(id => G.available(id) && (EXERCISES[id].zone === 'suelo' || used.has(id))).map(id => {
     const ex = EXERCISES[id], l = Math.min(P.getSetting(S.settings, id).level || 0, ex.levels.length - 1);
     return bar(id, (l + 1) / ex.levels.length * 100, `Nivel ${l + 1} de ${ex.levels.length}`, ex.levels[l + 1] ? `Ahora: ${ex.levels[l].name}. Siguiente: ${ex.levels[l + 1].name.toLowerCase()}` : ex.levels[l].name);
   });
   const tests = P.militaryTests(S.sessions, S.sets), n = k => done.filter(s => s.template === k).length;
   return `<section class="card mil"><p class="eyebrow">${icon('pullup')} Calistenia militar</p>
     <div class="tiles">${P.MILITARY.map((k, i) => `<div class="tile"><b>${n(k)}</b><span>día ${i + 1} · ${P.TEMPLATES[k].short.toLowerCase()}</span></div>`).join('')}</div>
-    <h4>Camino a hacerlo sin ayuda</h4>${assist.join('')}
+    ${assist.length ? `<h4>Camino a hacerlo sin ayuda</h4>${assist.join('')}` : ''}
     <h4>Nivel con tu peso</h4>${lv.join('')}
     <h4>Test de máximos</h4>${testTable(tests)}
   </section>`;
@@ -965,7 +969,7 @@ function testTable(tests) {
   if (!tests.length) return '<p class="small muted">Cuando completes los tres días te propondré el primer test: tirón (remo o dominada), flexiones y plancha al máximo. Se repite cada 4 semanas.</p>';
   const rows = tests.slice(-4), base = tests[0];
   const cell = (t, k, id, u = '') => `${t[k] ?? '–'}${t[k] != null ? u : ''}${id && (t.lv[id] || 0) !== (base.lv[id] || 0) ? ` <em>niv. ${(t.lv[id] || 0) + 1}</em>` : ''}`;
-  return `<table class="tests"><tr><th></th><th>Tirón</th><th>Flexiones</th><th>Plancha</th></tr>${rows.map(t => `<tr><td>${fmtDate(t.date).replace(/^\S+ /, '')}</td><td>${t.dom ? `${t.dom.reps} dom.<em>${P.fmtKg(t.dom.kg)} kg ayuda</em>` : cell(t, 'remo', 'remo_invertido')}</td><td>${cell(t, 'flexiones', 'flexiones_militares')}</td><td>${cell(t, 'plancha', null, ' s')}</td></tr>`).join('')}</table>`;
+  return `<table class="tests"><tr><th></th><th>Tirón</th><th>Flexiones</th><th>Plancha</th></tr>${rows.map(t => `<tr><td>${fmtDate(t.date).replace(/^\S+ /, '')}</td><td>${t.poste != null ? `${t.poste} remos` : t.dom ? `${t.dom.reps} dom.<em>${P.fmtKg(t.dom.kg)} kg ayuda</em>` : cell(t, 'remo', 'remo_invertido')}</td><td>${cell(t, 'flexiones', 'flexiones_militares')}</td><td>${cell(t, 'plancha', null, ' s')}</td></tr>`).join('')}</table>`;
 }
 
 function viewHistory() {
@@ -1380,7 +1384,7 @@ function viewProfile() {
     <p>Para y consulta con tu médico si notas dolor que baja por la pierna, hormigueo, pérdida de fuerza o dolor que empeora durante la sesión. La app no sustituye a tu médico ni a tu fisioterapeuta.</p>
   </section>
   <button class="btn ghost sm" data-a="export">Exportar mis datos (JSON)</button>
-  <p class="muted small center ver">App Gym · v1.9.2</p>`;
+  <p class="muted small center ver">App Gym · v1.10</p>`;
 }
 
 function weekPrefsCard() {
